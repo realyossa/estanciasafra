@@ -5,8 +5,8 @@
   "marca": "Safra",
   "cidade": "Lindóia do Sul",
   "uf": "SC",
-  "whatsapp": "5549998094689",
-  "whatsapp_definitivo": false,
+  "whatsapp": "5549999679000",
+  "whatsapp_definitivo": true,
   "ga4_id": "G-EWY218YNBN",
   "perfil_google": "https://share.google/6mi5N8JCMUcQG9Dzw",
   "atualizado_em": "2026-11-23",
@@ -52,5 +52,11 @@
     "bing": "E2D46E57E4CB8703203C9960DA170C73",
     "indexnow_chave": "d53fef7814b6c31c8dba1b5e69088ef5"
   },
-  "_carga_fechada_t": "Um caminhão comum carrega, pela cubagem, o equivalente a 8 a 10 t de silagem (informação da dona, 23/11/2026)."
+  "_carga_fechada_t": "Um caminhão comum carrega, pela cubagem, o equivalente a 8 a 10 t de silagem (informação da dona, 23/11/2026).",
+  "_whatsapp": "Telefone e WhatsApp oficiais (49) 99967-9000, confirmados pelo dono em 27/11/2026. Aparece no rodapé, no contato e no schema.",
+  "devolucao": "sem_devolucao",
+  "_devolucao": "Decidido pelo dono em 27/11/2026: produto perecível, sem troca nem devolução; o comprador confere na face do silo ou na bola antes de carregar.",
+  "politica_venda_em": "2026-11-27",
+  "google_categoria_produto": 543545,
+  "_google_categoria_produto": "Taxonomia do Google: Comercial e industrial > Agricultura > Pecuária > Ração para gado > Ração para gado bovino."
 }

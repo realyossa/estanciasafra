@@ -14,6 +14,8 @@ DOM = F["dominio"].rstrip("/")
 NOME, MARCA, CID, UF = F["nome"], F["marca"], F["cidade"], F["uf"]
 LOCAL = f"{CID} ({UF})"
 ZAP = F["whatsapp"]
+TEL_TXT = f"({ZAP[2:4]}) {ZAP[4:9]}-{ZAP[9:]}"   # (49) 99967-9000
+TEL_LINK = f'<a href="tel:+{ZAP}">{TEL_TXT}</a>'
 S, P = F["silagem"], F["presecado"]
 RAIO = F["raio_km"]
 MESES = "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split()
@@ -80,6 +82,10 @@ SPEC_SIL = [  # as duas faixas de preço da silagem, para máquinas
     {"@type": "UnitPriceSpecification", "price": S["preco_tonelada_menor"], "priceCurrency": "BRL", "unitCode": "TNE", "unitText": "tonelada",
      "eligibleQuantity": {"@type": "QuantitativeValue", "maxValue": MIN - 0.01, "unitCode": "TNE"},
      "description": f"Pedidos abaixo de {MIN} t, sob consulta de disponibilidade"}]
+PRECO_MIN = MIN * S["preco_tonelada"]       # 4000: o Google pede o preço da quantidade mínima, não o da unidade
+SPEC_SIL_UN = {"@type": "UnitPriceSpecification", "price": PRECO_MIN, "priceCurrency": "BRL",
+               "referenceQuantity": {"@type": "QuantitativeValue", "value": MIN * 1000, "unitCode": "KGM",
+                                     "valueReference": {"@type": "QuantitativeValue", "value": 1000, "unitCode": "KGM"}}}
 PRECO_REGRA = f"R$ {PT} a tonelada a partir de {MIN} t; abaixo de {MIN} t, R$ {PTM} a tonelada, sob consulta de disponibilidade"
 
 
@@ -129,6 +135,10 @@ NEGOCIO = {
 }
 if F.get("whatsapp_definitivo"):
     NEGOCIO["telephone"] = "+" + ZAP
+DEVOLUCAO = {"@type": "MerchantReturnPolicy", "@id": f"{DOM}/politica-de-venda/#devolucao", "applicableCountry": "BR",
+             "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"} if F.get("devolucao") == "sem_devolucao" else None
+if DEVOLUCAO:
+    NEGOCIO["hasMerchantReturnPolicy"] = DEVOLUCAO
 
 
 def oferta(preco, unit_code, unidade_txt, estoque=None):
@@ -138,6 +148,8 @@ def oferta(preco, unit_code, unidade_txt, estoque=None):
          "availableDeliveryMethod": "https://schema.org/OnSitePickup",
          "availableAtOrFrom": {"@type": "Place", "name": NOME, "address": NEGOCIO["address"]},
          "seller": {"@id": f"{DOM}/#estancia"}, "areaServed": NEGOCIO["areaServed"]}
+    if DEVOLUCAO:
+        o["hasMerchantReturnPolicy"] = DEVOLUCAO   # inteiro, não só o @id: o validador do Google nem sempre resolve a referência
     if estoque:
         o["inventoryLevel"] = {"@type": "QuantitativeValue", "value": estoque, "unitCode": "TNE"}
     return o
@@ -232,7 +244,7 @@ def pagina(caminho, title, desc, corpo, grafo, barra_msg, barra_txt, og="og.jpg"
 </main>
 <footer class="rod"><div class="wrap">
 <div><img src="/assets/safra-emblema-negativo.svg" alt="Emblema da Estância Safra" width="130" height="96" loading="lazy">
-<p><strong>{NOME}</strong> ({MARCA})<br>{CID}, Santa Catarina, Brasil</p>
+<p><strong>{NOME}</strong> ({MARCA})<br>{CID}, Santa Catarina, Brasil<br>Telefone e WhatsApp: {TEL_LINK}</p>
 <p>Preços e estoque atualizados em {DATA_HTML}.</p>{PROVA}</div>
 <div><b>À venda</b><ul>
 <li><a href="/silagem-de-milho/">Silagem de milho, R$ {PT} a tonelada</a></li>
@@ -243,6 +255,7 @@ def pagina(caminho, title, desc, corpo, grafo, barra_msg, barra_txt, og="og.jpg"
 <div><b>Atendimento</b><ul>
 <li><a href="/regiao/">Entrega e região</a></li>
 <li><a href="/contato/">Contato e pedido</a></li>
+<li><a href="/politica-de-venda/">Entrega, retirada e devolução</a></li>
 <li><a href="{F['perfil_google']}" rel="noopener">Ver a estância no Google</a></li>
 <li><a href="/privacidade/">Política de privacidade</a></li></ul></div>
 </div></footer>
@@ -406,7 +419,7 @@ sil = f"""
 <p class="sub">A {NOME} tem {T} toneladas de silagem de milho disponíveis em {MESANO}. Venda a granel, por tonelada ou em carga fechada de {CARGA} (R$ {PC1} a R$ {PC2}), com retirada na estância ou entrega {ALC}, frete orçado.</p>
 <div class="selos">
 <div><b>R$ {PT}</b><span>por tonelada, a partir de {MIN} t</span></div>
-<div><b>R$ {PKG}</b><span>por quilo</span></div>
+<div><b>R$ {br(PRECO_MIN)}</b><span>a carga mínima de {MIN} t</span></div>
 <div><b>{T} t</b><span>em estoque</span></div>
 </div>
 <div class="acoes">{wa(msg_sil, "heroi-silagem", "Pedir pelo WhatsApp", "bt claro")}<a class="bt linha" href="#calculadora">Calcular quantas toneladas</a></div>
@@ -473,11 +486,13 @@ sil = f"""
 {FAQ_SIL}</div></section>
 {chamada(f"{T} toneladas disponíveis, R$ {PT} a tonelada", f"Retirada em {LOCAL}. Diga a quantidade e a sua cidade.", msg_sil, "chamada-silagem")}
 """
-prod_sil = {"@type": "Product", "@id": f"{DOM}/silagem-de-milho/#produto", "name": "Silagem de milho",
-            "description": f"Silagem de milho vendida por tonelada pela {NOME}, em {LOCAL}. {T} toneladas disponíveis, com retirada no local ou entrega {ALC}, também em carga fechada de {CARGA}.",
+prod_sil = {"@type": "Product", "@id": f"{DOM}/silagem-de-milho/#produto", "name": f"Silagem de milho a granel, carga de {MIN} toneladas",
+            "sku": f"SAFRA-SILAGEM-{MIN}T", "url": f"{DOM}/silagem-de-milho/",
+            "description": f"Silagem de milho a granel da {NOME}, em {LOCAL}, carregada da face do silo trincheira. A carga mínima de {MIN} t custa R$ {br(PRECO_MIN)} (R$ {PT} a tonelada), sem frete; um caminhão leva de {CARGA}. {T} toneladas disponíveis, com retirada no local ou entrega {ALC}, frete orçado.",
             "category": "Volumoso para alimentação animal", "image": [f"{DOM}/fotos/silagem-face-detalhe.webp", f"{DOM}/fotos/silo-coberto-eucaliptos.webp"],
             "brand": {"@type": "Brand", "name": MARCA},
-            "offers": {**oferta(S["preco_tonelada"], "TNE", "tonelada", S["toneladas"]), "priceSpecification": SPEC_SIL}}
+            "offers": {**oferta(PRECO_MIN, "TNE", "tonelada", S["toneladas"]), "name": f"Carga de {MIN} t de silagem de milho",
+                       "priceSpecification": SPEC_SIL_UN}}
 pagina("/silagem-de-milho/", f"Silagem de milho a R$ {PT} a tonelada em {LOCAL}",
        f"{T} t de silagem de milho a R$ {PT} a tonelada a partir de {MIN} t (carga fechada) em {LOCAL}. Entrega até {EMAX} km de estrada. Calcule quanto precisa.",
        sil, [NEGOCIO, prod_sil, LD_SIL, migalha("Silagem de milho", "/silagem-de-milho/")],
@@ -559,6 +574,7 @@ pre = f"""
 {chamada(f"Pré-secado de azevém, R$ {PB} a bola", f"Retirada em {LOCAL}. Diga quantas bolas e a sua cidade.", msg_pre, "chamada-presecado")}
 """
 prod_pre = {"@type": "Product", "@id": f"{DOM}/pre-secado-de-azevem/#produto", "name": "Pré-secado de azevém em bola",
+            "sku": "SAFRA-PRESECADO-BOLA", "url": f"{DOM}/pre-secado-de-azevem/",
             "description": f"Pré-secado de azevém em bolas de cerca de {KG} kg ({KMIN} a {KMAX} kg), embaladas em filme, vendido por unidade pela {NOME}, em {LOCAL}.",
             "category": "Volumoso para alimentação animal", "image": [f"{DOM}/fotos/bolas-pre-secado.webp"],
             "brand": {"@type": "Brand", "name": MARCA},
@@ -937,12 +953,13 @@ cg = f"""
 {chamada(f"{N_CARGAS} cargas de {C2} t em {CID}", f"R$ {PC1} a R$ {PC2} por carga, sem frete. Diga quantas cargas e a sua cidade.", msg_cg, "chamada-carga")}
 """
 prod_ref = {"@id": f"{DOM}/silagem-de-milho/#produto"}
-oferta_cg = {"@type": "Offer", "@id": f"{DOM}/carga-de-silagem/#oferta", "name": f"Carga fechada de silagem de milho ({CARGA})",
+oferta_cg = {"@type": "AggregateOffer", "@id": f"{DOM}/carga-de-silagem/#oferta", "name": f"Carga fechada de silagem de milho ({CARGA})",
              "description": f"Carga fechada de {CARGA} de silagem de milho a granel: R$ {PC1} a R$ {PC2} por carga, a R$ {PT} a tonelada, sem frete.",
-             "itemOffered": prod_ref, "price": S["preco_tonelada"], "priceCurrency": "BRL", "availability": "https://schema.org/InStock",
-             "priceSpecification": SPEC_SIL,
+             "itemOffered": prod_ref, "lowPrice": C1 * S["preco_tonelada"], "highPrice": C2 * S["preco_tonelada"], "priceCurrency": "BRL",
+             "availability": "https://schema.org/InStock", "priceSpecification": SPEC_SIL,
              "inventoryLevel": {"@type": "QuantitativeValue", "value": S["toneladas"], "unitCode": "TNE"},
-             "availableDeliveryMethod": ["https://schema.org/OnSitePickup", "http://purl.org/goodrelations/v1#DeliveryModeFreight"], "seller": {"@id": f"{DOM}/#estancia"}, "areaServed": NEGOCIO["areaServed"]}
+             "availableDeliveryMethod": ["https://schema.org/OnSitePickup", "http://purl.org/goodrelations/v1#DeliveryModeFreight"], "seller": {"@id": f"{DOM}/#estancia"}, "areaServed": NEGOCIO["areaServed"],
+             **({"hasMerchantReturnPolicy": DEVOLUCAO} if DEVOLUCAO else {})}
 pagina("/carga-de-silagem/", "Carga de silagem de milho: preço do caminhão fechado",
        f"Quanto custa uma carga de silagem de milho: {C1} a {C2} t por caminhão, R$ {PC1} a R$ {PC2} em {LOCAL}, sem frete. Entrega até {EMAX} km de estrada.",
        cg, [NEGOCIO, oferta_cg, LD_CG, migalha("Carga fechada de silagem", "/carga-de-silagem/")],
@@ -1125,12 +1142,13 @@ def fonte_cid(k):
 NOTA_CID = (f'<p class="nota">Distâncias entre as sedes dos municípios: linha reta pelas coordenadas do IBGE; estrada e tempo de carro '
             f'calculados com {fonte_cid("rotas")}, aproximados. Rebanho e leite: {fonte_cid("ppm_vacas")} e {fonte_cid("ppm_leite")}. '
             f'Conferido em <time datetime="{CONF_CID}">{data_br(CONF_CID)}</time>.</p>')
-# Google exige name e description (50+ caracteres) em todo Dataset; sem description a inspeção marca "itens inválidos".
+# A página cita a pesquisa do IBGE, não publica o conjunto de dados: marcar como Dataset fazia o Google cobrar
+# description, creator e license de cada citação (22 itens inválidos em 27/11/2026). Por isso, CreativeWork.
 DESC_CID = {"ppm_vacas": "Número de vacas ordenhadas por município",
             "ppm_leite": "Produção de leite de vaca por município"}
-CIT_CID = [{"@type": "Dataset", "name": FONTES_CID[k][0], "url": FONTES_CID[k][1],
+CIT_CID = [{"@type": "CreativeWork", "name": FONTES_CID[k][0], "url": FONTES_CID[k][1],
             "description": f"{DESC_CID[k]}, da Pesquisa da Pecuária Municipal (PPM) do IBGE, ano de referência {PPM_ANO}, publicada no SIDRA.",
-            "creator": {"@type": "Organization", "name": "Instituto Brasileiro de Geografia e Estatística (IBGE)", "url": "https://www.ibge.gov.br/"},
+            "publisher": {"@type": "Organization", "name": "Instituto Brasileiro de Geografia e Estatística (IBGE)", "url": "https://www.ibge.gov.br/"},
             "temporalCoverage": str(PPM_ANO), "spatialCoverage": "Brasil, por município"}
            for k in ("ppm_vacas", "ppm_leite")]
 
@@ -1355,7 +1373,7 @@ con = f"""
 </form>
 <div class="saida">
 <h3>Onde estamos</h3>
-<p>{NOME} ({MARCA})<br>{CID}, Santa Catarina</p>
+<p>{NOME} ({MARCA})<br>{CID}, Santa Catarina<br>Telefone e WhatsApp: {TEL_LINK}</p>
 <p><a href="{F['perfil_google']}" rel="noopener">Ver localização e rota no Google</a></p>
 <h3>Preços em {MESANO}</h3>
 <p>Silagem de milho: R$ {PT} a tonelada a partir de {MIN} t; R$ {PTM} abaixo disso, sob consulta ({T} t disponíveis).<br>Pré-secado de azevém: R$ {PB} a bola de cerca de {KG} kg.</p>
@@ -1418,6 +1436,45 @@ pagina("/privacidade/", "Política de privacidade | Estância Safra",
        f"Como o site da {NOME} ({MARCA}) usa dados: Google Analytics, pedidos pelo WhatsApp e seus direitos pela LGPD.",
        priv, [NEGOCIO, migalha("Privacidade", "/privacidade/")], msg_home, "Silagem e pré-secado à venda")
 
+# ---------------------------------------------------------------- POLÍTICA DE VENDA (entrega, retirada e devolução)
+# Exigida pelo Google Merchant Center: regras de compra, entrega e devolução visíveis no site, com contato.
+VENDA_EM = F.get("politica_venda_em", F["atualizado_em"])
+msg_pol = "Olá! Li a política de venda da Estância Safra e quero fazer um pedido."
+pol = f"""<section class="fim"><div class="wrap texto">
+<p class="migalha"><a href="/">Início</a> › Política de venda</p>
+<p class="rot">Antes de comprar</p>
+<h1 class="h1-claro">Política de venda: preço, entrega, retirada e devolução</h1>
+<p class="lead">Como a {NOME} ({MARCA}), em {LOCAL}, vende a silagem de milho e o pré-secado de azevém: o que vale o preço publicado, como funcionam a entrega e a retirada e por que não há devolução depois do carregamento.</p>
+<p>Versão de <time datetime="{VENDA_EM}">{data_br(VENDA_EM)}</time>. Preços e estoque atualizados em {DATA_HTML}.</p>
+
+<h2 id="precos">Preços</h2>
+<ul>
+<li><b>Silagem de milho a granel:</b> {PRECO_REGRA}. A carga mínima de {MIN} t custa R$ {br(PRECO_MIN)}; um caminhão leva de {CARGA} (R$ {PC1} a R$ {PC2}).</li>
+<li><b>Pré-secado de azevém:</b> R$ {PB} por bola de cerca de {KG} kg ({KMIN} a {KMAX} kg), vendido por unidade.</li>
+<li>Os preços publicados são para o produto na estância e não incluem frete. Eles valem na data indicada no site; quando mudam, o site muda.</li>
+</ul>
+
+<h2 id="pedido">Como fazer o pedido</h2>
+<p>O pedido é feito pelo WhatsApp ou pelo telefone {TEL_LINK}. Diga o produto, a quantidade e a cidade da propriedade. Confirmamos o estoque e, se for entrega, informamos o valor do frete antes de você fechar a compra. Nada é cobrado pelo site.</p>
+
+<h2 id="entrega">Entrega e frete</h2>
+<p>Entregamos {ALC} de {LOCAL}, em {N_ENT} municípios de Santa Catarina e do Rio Grande do Sul (<a href="/regiao/">veja a lista</a>). O frete é orçado caso a caso, pela distância até a propriedade e pelo tamanho da carga, e o valor é informado pelo WhatsApp antes da confirmação do pedido. Em carga fechada de {CARGA}, o frete se divide por mais toneladas. Nos municípios que passam de {EMAX} km pela estrada, a entrega é sob consulta.</p>
+
+<h2 id="retirada">Retirada na estância</h2>
+<p>Quem tem caminhão ou freteiro pode retirar em {LOCAL}, em dia e horário combinados, sem frete. A silagem é carregada da face do silo trincheira direto no caminhão; o pré-secado sai em bolas fechadas, embaladas em filme.</p>
+
+<h2 id="devolucao">Troca e devolução</h2>
+<p><b>Não aceitamos troca nem devolução depois do carregamento.</b> Silagem e pré-secado são alimentos perecíveis: depois que saem do silo ou que a bola é transportada, a qualidade passa a depender do ar, do tempo e do manejo, que já não controlamos. Por isso, confira o produto antes de carregar: na retirada, a silagem pode ser vista na face do silo e as bolas, antes de subir no caminhão. Na entrega, combine conosco a conferência antes de fechar o pedido.</p>
+
+<h2 id="contato">Contato</h2>
+<p>{NOME} ({MARCA}), {CID}, Santa Catarina, Brasil. Telefone e WhatsApp: {TEL_LINK}. <a href="{F['perfil_google']}" rel="noopener">Ver a estância no Google</a>.</p>
+<p style="margin-top:28px">{wa(msg_pol, "politica-venda", "Fazer o pedido no WhatsApp")}</p>
+</div></section>"""
+pagina("/politica-de-venda/", "Política de venda, entrega e devolução | Estância Safra",
+       f"Como comprar silagem de milho e pré-secado da {NOME}: preços sem frete, carga mínima de {MIN} t, entrega até {EMAX} km com frete orçado, retirada e devolução.",
+       pol, [NEGOCIO, migalha("Política de venda", "/politica-de-venda/")], msg_pol, "Entrega, retirada e devolução",
+       extra={"datePublished": VENDA_EM})
+
 # ---------------------------------------------------------------- 404
 pagina("/404.html", "Página não encontrada | Estância Safra", "Esta página não existe. Veja a silagem de milho e o pré-secado de azevém à venda.",
        f"""<section class="fim"><div class="wrap"><p class="rot">Erro 404</p><h1 class="h1-claro">Esta página não existe</h1>
@@ -1441,11 +1498,12 @@ for f in (SRC / "fotos").iterdir():
     if not alvo.exists() or alvo.stat().st_size != f.stat().st_size:
         shutil.copyfile(f, alvo)
 
-urls = ["/", "/silagem-de-milho/", "/carga-de-silagem/", "/pre-secado-de-azevem/", "/silagem-a-venda-sc/", "/pre-secado-a-venda/", "/regiao/"] + URLS_CID + ["/contato/", "/privacidade/"]
+urls = ["/", "/silagem-de-milho/", "/carga-de-silagem/", "/pre-secado-de-azevem/", "/silagem-a-venda-sc/", "/pre-secado-a-venda/", "/regiao/"] + URLS_CID + ["/contato/", "/politica-de-venda/", "/privacidade/"]
 
 
 LASTMOD = {u: max(GUIAS_EM, F["atualizado_em"]) for u in ("/silagem-a-venda-sc/", "/pre-secado-a-venda/")}
 LASTMOD["/privacidade/"] = max(F["privacidade_em"], F["atualizado_em"])
+LASTMOD["/politica-de-venda/"] = max(VENDA_EM, F["atualizado_em"])
 
 
 def imgs_da(u):
@@ -1485,7 +1543,8 @@ QA_LLMS = [
 - Pré-secado de azevém: R$ {PB} por bola de cerca de {KG} kg ({KMIN} a {KMAX} kg), ou R$ {PKG_MIN} a R$ {PKG_MAX} por kg.
 - Entrega {ALC} de {LOCAL}, com frete orçado pelo WhatsApp conforme a distância e a carga, em {N_ENT} municípios de SC e RS. Municípios a menos de {RAIO} km em linha reta que passam de {EMAX} km pela estrada: sob consulta. Também há retirada no local.
 - Análise bromatológica em andamento; nenhum valor de composição é informado antes do laudo.
-- Contato: WhatsApp, pelos botões do site.
+- Contato: telefone e WhatsApp {TEL_TXT}.
+- Devolução: produto perecível, sem troca nem devolução depois do carregamento; o comprador confere antes de carregar.
 
 ## Perguntas e respostas
 """ + "".join(f"- {q} {r}\n" for q, r in QA_LLMS) + f"""
@@ -1496,7 +1555,8 @@ QA_LLMS = [
 - [Silagem à venda em SC]({DOM}/silagem-a-venda-sc/): onde e como comprar silagem de milho em Santa Catarina, o que perguntar ao vendedor, custo com frete, como avaliar antes de comprar e quanto tempo dura fora do silo, com fontes da Embrapa.
 - [Pré-secado à venda]({DOM}/pre-secado-a-venda/): quanto custa e quanto pesa uma bola, comparador de preço por quilo, diferença para feno e silagem, como avaliar e guardar as bolas.
 - [Entrega e região]({DOM}/regiao/): os municípios atendidos {ALC}, com distância, tempo de estrada, rebanho leiteiro (IBGE) e quais são sob consulta.
-- [Contato]({DOM}/contato/): pedido pelo WhatsApp.
+- [Contato]({DOM}/contato/): pedido pelo WhatsApp ou pelo telefone {TEL_TXT}.
+- [Política de venda]({DOM}/politica-de-venda/): preços sem frete, carga mínima, entrega e frete orçado, retirada e devolução (não há troca nem devolução depois do carregamento).
 - [Política de privacidade]({DOM}/privacidade/): o que o site coleta (Google Analytics) e direitos pela LGPD.
 
 ## Entrega por município
@@ -1504,6 +1564,39 @@ QA_LLMS = [
 Também há entrega em: {", ".join(nome_uf(z) for z in MUNS_E if not z.get("slug"))}.
 Sob consulta (mais de {EMAX} km de estrada): {", ".join(nome_uf(z) for z in MUNS_C)}.
 """, encoding="utf-8")
+
+# feed de produtos do Google Merchant Center: /produtos.xml (mesmos preços do schema e da página de destino)
+PRODUTOS_FEED = [
+    {"id": prod_sil["sku"], "title": prod_sil["name"], "description": prod_sil["description"], "link": f"{DOM}/silagem-de-milho/",
+     "image": f"{DOM}/fotos/silagem-face-detalhe.webp", "extra": [f"{DOM}/fotos/silo-coberto-eucaliptos.webp", f"{DOM}/fotos/silo-trincheira-lateral.webp"],
+     "price": PRECO_MIN, "tipo": "Volumoso > Silagem de milho a granel", "peso": f"{MIN * 1000} kg",
+     "unidade": (f"{MIN * 1000}kg", "1000kg")},
+    {"id": prod_pre["sku"], "title": f"Pré-secado de azevém em bola de cerca de {KG} kg", "description": prod_pre["description"] + f" R$ {PB} a bola, sem frete. Retirada no local ou entrega {ALC}, frete orçado.",
+     "link": f"{DOM}/pre-secado-de-azevem/", "image": f"{DOM}/fotos/bolas-pre-secado.webp", "extra": [f"{DOM}/fotos/bolas-video-capa.webp"],
+     "price": P["preco_bola"], "tipo": "Volumoso > Pré-secado de azevém", "peso": f"{P['peso_bola_kg']} kg", "unidade": None},
+]
+
+
+def item_feed(p):
+    x = lambda t: escape(str(t), quote=False)
+    linhas = [f"<g:id>{x(p['id'])}</g:id>", f"<g:title>{x(p['title'])}</g:title>", f"<g:description>{x(p['description'])}</g:description>",
+              f"<g:link>{x(p['link'])}</g:link>", f"<g:image_link>{x(p['image'])}</g:image_link>"]
+    linhas += [f"<g:additional_image_link>{x(u)}</g:additional_image_link>" for u in p["extra"]]
+    linhas += ["<g:availability>in_stock</g:availability>", f"<g:price>{p['price']:.2f} BRL</g:price>", "<g:condition>new</g:condition>",
+               f"<g:brand>{x(MARCA)}</g:brand>", "<g:identifier_exists>no</g:identifier_exists>",
+               f"<g:google_product_category>{F['google_categoria_produto']}</g:google_product_category>",
+               f"<g:product_type>{x(p['tipo'])}</g:product_type>", f"<g:shipping_weight>{p['peso']}</g:shipping_weight>"]
+    if p["unidade"]:
+        linhas += [f"<g:unit_pricing_measure>{p['unidade'][0]}</g:unit_pricing_measure>",
+                   f"<g:unit_pricing_base_measure>{p['unidade'][1]}</g:unit_pricing_base_measure>"]
+    return "<item>\n" + "\n".join(linhas) + "\n</item>\n"
+
+
+(OUT / "produtos.xml").write_text(
+    '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n<channel>\n'
+    f"<title>{escape(MARCA)} · {escape(NOME)}</title>\n<link>{DOM}/</link>\n"
+    f"<description>Produtos à venda na {escape(NOME)}, em {escape(LOCAL)}. Atualizado em {DATA}.</description>\n"
+    + "".join(item_feed(p) for p in PRODUTOS_FEED) + "</channel>\n</rss>\n", encoding="utf-8")
 
 # verificação de Search Console, Bing e chave do IndexNow (arquivos na raiz)
 if V.get("google_arquivo"):

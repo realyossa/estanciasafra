@@ -13,6 +13,9 @@ Site gerado por `site-src/build.py` a partir de `site-src/fatos.json` (fonte ún
 - Google Search Console: propriedade `https://estanciasafra.com.br/` (meta tag + Google Analytics).
 - Bing Webmaster Tools: `https://estanciasafra.com.br/` (meta `msvalidate.01` + `BingSiteAuth.xml`).
 - IndexNow: chave em `fatos.json` → `verificacao.indexnow_chave`, arquivo `/<chave>.txt`.
+- Google Merchant Center (Shopping): feed em `https://estanciasafra.com.br/produtos.xml`, gerado pelo `build.py` com os mesmos preços do schema.
+  A silagem entra pelo preço da carga mínima (8 t = R$ 4.000, com preço por 1.000 kg), porque o Google pede o preço da quantidade mínima.
+  Política de devolução (sem devolução) e entrega em `/politica-de-venda/`; categoria do Google 543545 (Ração para gado bovino).
 
 ## Depois do primeiro push (uma vez só)
 - Search Console: verificada (meta tag + GA) e `sitemap.xml` enviado.
