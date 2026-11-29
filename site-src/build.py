@@ -1569,11 +1569,11 @@ Sob consulta (mais de {EMAX} km de estrada): {", ".join(nome_uf(z) for z in MUNS
 PRODUTOS_FEED = [
     {"id": prod_sil["sku"], "title": prod_sil["name"], "description": prod_sil["description"], "link": f"{DOM}/silagem-de-milho/",
      "image": f"{DOM}/fotos/silagem-face-detalhe.webp", "extra": [f"{DOM}/fotos/silo-coberto-eucaliptos.webp", f"{DOM}/fotos/silo-trincheira-lateral.webp"],
-     "price": PRECO_MIN, "tipo": "Volumoso > Silagem de milho a granel", "peso": f"{MIN * 1000} kg",
+     "price": PRECO_MIN, "tipo": "Volumoso > Silagem de milho a granel",
      "unidade": (f"{MIN * 1000}kg", "1000kg")},
     {"id": prod_pre["sku"], "title": f"Pré-secado de azevém em bola de cerca de {KG} kg", "description": prod_pre["description"] + f" R$ {PB} a bola, sem frete. Retirada no local ou entrega {ALC}, frete orçado.",
      "link": f"{DOM}/pre-secado-de-azevem/", "image": f"{DOM}/fotos/bolas-pre-secado.webp", "extra": [f"{DOM}/fotos/bolas-video-capa.webp"],
-     "price": P["preco_bola"], "tipo": "Volumoso > Pré-secado de azevém", "peso": f"{P['peso_bola_kg']} kg", "unidade": None},
+     "price": P["preco_bola"], "tipo": "Volumoso > Pré-secado de azevém", "unidade": None},
 ]
 
 
@@ -1585,7 +1585,9 @@ def item_feed(p):
     linhas += ["<g:availability>in_stock</g:availability>", f"<g:price>{p['price']:.2f} BRL</g:price>", "<g:condition>new</g:condition>",
                f"<g:brand>{x(MARCA)}</g:brand>", "<g:identifier_exists>no</g:identifier_exists>",
                f"<g:google_product_category>{F['google_categoria_produto']}</g:google_product_category>",
-               f"<g:product_type>{x(p['tipo'])}</g:product_type>", f"<g:shipping_weight>{p['peso']}</g:shipping_weight>"]
+               f"<g:product_type>{x(p['tipo'])}</g:product_type>"]
+    # sem shipping_weight: o Merchant Center aceita no máximo 1.000 kg e reprovou a carga de 8 t (29/11/2026);
+    # o campo só serve para frete calculado por transportadora, que a estância não usa (frete orçado).
     if p["unidade"]:
         linhas += [f"<g:unit_pricing_measure>{p['unidade'][0]}</g:unit_pricing_measure>",
                    f"<g:unit_pricing_base_measure>{p['unidade'][1]}</g:unit_pricing_base_measure>"]
