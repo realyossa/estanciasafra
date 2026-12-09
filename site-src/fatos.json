@@ -5,11 +5,14 @@
   "marca": "Safra",
   "cidade": "Lindóia do Sul",
   "uf": "SC",
-  "whatsapp": "5549999679000",
+  "whatsapp": "5549999699000",
+  "whatsapp_outros": [
+    "5549991709374"
+  ],
   "whatsapp_definitivo": true,
   "ga4_id": "G-EWY218YNBN",
   "perfil_google": "https://share.google/6mi5N8JCMUcQG9Dzw",
-  "atualizado_em": "2026-11-23",
+  "atualizado_em": "2026-12-09",
   "privacidade_em": "2026-11-19",
   "guias_em": "2026-11-20",
   "avaliacoes_google": {
@@ -32,7 +35,8 @@
     "_regra": "Decidido pela dona em 23/11/2026: R$ 500/t a partir de carga_minima_t (a carga fechada de um caminhão); abaixo disso R$ 550/t e só com consulta de disponibilidade."
   },
   "presecado": {
-    "preco_bola": 400,
+    "preco_bola": 250,
+    "_preco_bola": "R$ 250 a bola desde 09/12/2026, decidido pelo dono (antes R$ 400).",
     "peso_bola_kg": 400,
     "variacao_kg": 50
   },
@@ -53,7 +57,7 @@
     "indexnow_chave": "d53fef7814b6c31c8dba1b5e69088ef5"
   },
   "_carga_fechada_t": "Um caminhão comum carrega, pela cubagem, o equivalente a 8 a 10 t de silagem (informação da dona, 23/11/2026).",
-  "_whatsapp": "Telefone e WhatsApp oficiais (49) 99967-9000, confirmados pelo dono em 27/11/2026. Aparece no rodapé, no contato e no schema.",
+  "_whatsapp": "Contatos confirmados pelo dono em 09/12/2026: (49) 99969-9000 (abre nos botões de WhatsApp) e (49) 99170-9374 (whatsapp_outros). Os dois aparecem no rodapé, no contato, na política de venda, no schema e no llms.txt. Antes era (49) 99967-9000.",
   "devolucao": "sem_devolucao",
   "_devolucao": "Decidido pelo dono em 27/11/2026: produto perecível, sem troca nem devolução; o comprador confere na face do silo ou na bola antes de carregar.",
   "politica_venda_em": "2026-11-27",

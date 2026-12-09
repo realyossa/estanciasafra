@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Gera o site da Safra em ../site a partir de fatos.json. Uso: python3 site-src/build.py"""
+from decimal import Decimal, ROUND_HALF_UP
 import json, re, shutil, sys, hashlib
 from pathlib import Path
 from urllib.parse import quote
@@ -13,9 +14,11 @@ VER = hashlib.sha1((SRC / "site.css").read_bytes() + (SRC / "site.js").read_byte
 DOM = F["dominio"].rstrip("/")
 NOME, MARCA, CID, UF = F["nome"], F["marca"], F["cidade"], F["uf"]
 LOCAL = f"{CID} ({UF})"
-ZAP = F["whatsapp"]
-TEL_TXT = f"({ZAP[2:4]}) {ZAP[4:9]}-{ZAP[9:]}"   # (49) 99967-9000
-TEL_LINK = f'<a href="tel:+{ZAP}">{TEL_TXT}</a>'
+ZAP = F["whatsapp"]                          # número que os botões de WhatsApp abrem
+ZAPS = [ZAP] + F.get("whatsapp_outros", [])  # todos os números publicados (rodapé, contato, schema, llms.txt)
+tel_txt = lambda n: f"({n[2:4]}) {n[4:9]}-{n[9:]}"
+TEL_TXT = " ou ".join(tel_txt(n) for n in ZAPS)
+TEL_LINK = " ou ".join(f'<a href="tel:+{n}">{tel_txt(n)}</a>' for n in ZAPS)
 S, P = F["silagem"], F["presecado"]
 RAIO = F["raio_km"]
 MESES = "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split()
@@ -31,6 +34,8 @@ MESANO = f"{MESES[int(m)-1]} de {a}"
 
 
 def br(n, casas=0):
+    # Arredonda meio para cima, como o navegador faz na calculadora (250 ÷ 400 = 0,625 vira 0,63 nos dois).
+    n = Decimal(str(n)).quantize(Decimal(1).scaleb(-casas), rounding=ROUND_HALF_UP)
     s = f"{n:,.{casas}f}"
     return s.replace(",", "X").replace(".", ",").replace("X", ".")
 
@@ -38,11 +43,11 @@ def br(n, casas=0):
 T = br(S["toneladas"])                      # 1.400
 PT = br(S["preco_tonelada"])                # 500
 PKG = br(S["preco_tonelada"] / 1000, 2)     # 0,50
-PB = br(P["preco_bola"])                    # 400
+PB = br(P["preco_bola"])                    # 250
 KG = br(P["peso_bola_kg"])                  # 400
 KMIN, KMAX = P["peso_bola_kg"] - P["variacao_kg"], P["peso_bola_kg"] + P["variacao_kg"]
-PKG_MIN = br(P["preco_bola"] / KMAX, 2)     # 0,89
-PKG_MAX = br(P["preco_bola"] / KMIN, 2)     # 1,14
+PKG_MIN = br(P["preco_bola"] / KMAX, 2)     # 0,56
+PKG_MAX = br(P["preco_bola"] / KMIN, 2)     # 0,71
 CIDADES = F["cidades_proximas"]
 CID_TXT = ", ".join(CIDADES[:-1]) + " e " + CIDADES[-1]
 CD = json.loads((SRC / "cidades.json").read_text(encoding="utf-8"))
@@ -135,6 +140,9 @@ NEGOCIO = {
 }
 if F.get("whatsapp_definitivo"):
     NEGOCIO["telephone"] = "+" + ZAP
+    if len(ZAPS) > 1:
+        NEGOCIO["contactPoint"] = [{"@type": "ContactPoint", "telephone": "+" + n, "contactType": "sales",
+                                    "areaServed": "BR", "availableLanguage": "pt-BR"} for n in ZAPS]
 DEVOLUCAO = {"@type": "MerchantReturnPolicy", "@id": f"{DOM}/politica-de-venda/#devolucao", "applicableCountry": "BR",
              "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"} if F.get("devolucao") == "sem_devolucao" else None
 if DEVOLUCAO:
@@ -1344,6 +1352,10 @@ for i, z in enumerate(sorted(PAGS, key=lambda z: z["estrada_km"])):
 
 # ---------------------------------------------------------------- CONTATO
 msg_con = "Olá! Quero comprar volumoso da Estância Safra."
+# Com mais de um número, o contato mostra um link de WhatsApp para cada um (os botões do site abrem o primeiro).
+ZAP_DIRETO = ("<p>Abrir o WhatsApp de cada número: " + " · ".join(
+    f'<a data-lead="contato-numero-{i}" rel="nofollow" href="https://wa.me/{n}?text={quote(msg_con)}">{tel_txt(n)}</a>'
+    for i, n in enumerate(ZAPS, 1)) + "</p>\n") if len(ZAPS) > 1 else ""
 con = f"""
 <div class="heroi"><div class="wrap">
 <div class="txt">
@@ -1374,7 +1386,7 @@ con = f"""
 <div class="saida">
 <h3>Onde estamos</h3>
 <p>{NOME} ({MARCA})<br>{CID}, Santa Catarina<br>Telefone e WhatsApp: {TEL_LINK}</p>
-<p><a href="{F['perfil_google']}" rel="noopener">Ver localização e rota no Google</a></p>
+{ZAP_DIRETO}<p><a href="{F['perfil_google']}" rel="noopener">Ver localização e rota no Google</a></p>
 <h3>Preços em {MESANO}</h3>
 <p>Silagem de milho: R$ {PT} a tonelada a partir de {MIN} t; R$ {PTM} abaixo disso, sob consulta ({T} t disponíveis).<br>Pré-secado de azevém: R$ {PB} a bola de cerca de {KG} kg.</p>
 <p>Entrega {ALC}, com frete orçado, ou retirada no local. Carga fechada de silagem: {CARGA} por caminhão.</p>
@@ -1455,7 +1467,7 @@ pol = f"""<section class="fim"><div class="wrap texto">
 </ul>
 
 <h2 id="pedido">Como fazer o pedido</h2>
-<p>O pedido é feito pelo WhatsApp ou pelo telefone {TEL_LINK}. Diga o produto, a quantidade e a cidade da propriedade. Confirmamos o estoque e, se for entrega, informamos o valor do frete antes de você fechar a compra. Nada é cobrado pelo site.</p>
+<p>O pedido é feito pelo WhatsApp ou por telefone: {TEL_LINK}. Diga o produto, a quantidade e a cidade da propriedade. Confirmamos o estoque e, se for entrega, informamos o valor do frete antes de você fechar a compra. Nada é cobrado pelo site.</p>
 
 <h2 id="entrega">Entrega e frete</h2>
 <p>Entregamos {ALC} de {LOCAL}, em {N_ENT} municípios de Santa Catarina e do Rio Grande do Sul (<a href="/regiao/">veja a lista</a>). O frete é orçado caso a caso, pela distância até a propriedade e pelo tamanho da carga, e o valor é informado pelo WhatsApp antes da confirmação do pedido. Em carga fechada de {CARGA}, o frete se divide por mais toneladas. Nos municípios que passam de {EMAX} km pela estrada, a entrega é sob consulta.</p>
@@ -1555,7 +1567,7 @@ QA_LLMS = [
 - [Silagem à venda em SC]({DOM}/silagem-a-venda-sc/): onde e como comprar silagem de milho em Santa Catarina, o que perguntar ao vendedor, custo com frete, como avaliar antes de comprar e quanto tempo dura fora do silo, com fontes da Embrapa.
 - [Pré-secado à venda]({DOM}/pre-secado-a-venda/): quanto custa e quanto pesa uma bola, comparador de preço por quilo, diferença para feno e silagem, como avaliar e guardar as bolas.
 - [Entrega e região]({DOM}/regiao/): os municípios atendidos {ALC}, com distância, tempo de estrada, rebanho leiteiro (IBGE) e quais são sob consulta.
-- [Contato]({DOM}/contato/): pedido pelo WhatsApp ou pelo telefone {TEL_TXT}.
+- [Contato]({DOM}/contato/): pedido pelo WhatsApp ou por telefone, {TEL_TXT}.
 - [Política de venda]({DOM}/politica-de-venda/): preços sem frete, carga mínima, entrega e frete orçado, retirada e devolução (não há troca nem devolução depois do carregamento).
 - [Política de privacidade]({DOM}/privacidade/): o que o site coleta (Google Analytics) e direitos pela LGPD.
 
