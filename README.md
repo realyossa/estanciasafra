@@ -21,3 +21,9 @@ Site gerado por `site-src/build.py` a partir de `site-src/fatos.json` (fonte ún
 - Search Console: verificada (meta tag + GA) e `sitemap.xml` enviado.
 - Bing Webmaster: verificado (`BingSiteAuth.xml`) e `sitemap.xml` enviado.
 - GA4: em Administrador › Eventos, marcar `generate_lead` como evento principal quando ele aparecer.
+
+## Fotos
+- Para acrescentar uma foto: ponha o `.webp` (e as versões `-360`/`-540`) em `site-src/fotos`.
+- Cadastre em `FOTOS` no `build.py`: título, alt (50 a 125 caracteres, descrevendo o que se vê), legenda, tamanho, link e grupo.
+- O build recusa foto sem cadastro, alt fora do tamanho ou repetido, `<img>` sem alt e foto de galeria fora de `/fotos/`.
+- Não renomeie fotos já publicadas: as URLs estão no Google Imagens.

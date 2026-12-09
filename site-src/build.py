@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 import json, re, shutil, sys, hashlib
 from pathlib import Path
 from urllib.parse import quote
-from html import escape
+from html import escape, unescape
 
 SRC = Path(__file__).resolve().parent
 OUT = SRC.parent / "site"
@@ -117,12 +117,58 @@ def wa(msg, origem, rotulo, classe="bt"):
 TAM_PADRAO = "(min-width:901px) 50vw, 100vw"
 
 
-def img(nome, alt, w=720, h=1280, lazy=True, extra="", sizes=TAM_PADRAO):
+# Catálogo de fotos (fonte única de título, alt, legenda e tamanho). Alt: 50 a 125 caracteres, descrevendo o que se vê.
+FOTOS = {
+    "silos-vista-vale": {"titulo": 'Dois silos trincheira cobertos, lado a lado', "alt": 'Dois silos trincheira de silagem de milho cobertos com lona branca, lado a lado, com araucária ao fundo', "legenda": 'Dois silos trincheira lado a lado, cobertos com lona branca. A fileira de sacos de peso marca a divisa entre eles; ao fundo, uma araucária.', "w": 720, "h": 1280,
+        "link": "/silagem-de-milho/", "grupo": 'silo'},
+    "silo-coberto-eucaliptos": {"titulo": 'Silo trincheira de silagem de milho coberto com lona', "alt": 'Silo trincheira de silagem de milho coberto com lona branca e sacos de peso, com eucaliptos ao fundo', "legenda": 'Silo trincheira de silagem de milho fechado, visto de frente: lona branca presa por fileiras de sacos de peso, com eucaliptos ao fundo.', "w": 720, "h": 1280,
+        "link": "/carga-de-silagem/", "grupo": 'silo'},
+    "silo-trincheira-lateral": {"titulo": 'Silo trincheira de alvenaria com muro de tijolo', "alt": 'Silo trincheira de alvenaria com muro de tijolo e lona presa por sacos de peso, ao lado das bolas de pré-secado', "legenda": 'Lateral de um silo trincheira de alvenaria: muro de tijolo, lona branca presa por sacos de peso e, no corredor ao lado, as bolas de pré-secado.', "w": 720, "h": 1280,
+        "link": "/silagem-a-venda-sc/", "grupo": 'silo'},
+    "silo-lona-araucaria": {"titulo": 'Lona do silo de silagem esticada e vedada com sacos', "alt": 'Silo trincheira de silagem de milho coberto com lona branca esticada, com araucária ao fundo', "legenda": 'Silo coberto com lona branca esticada e sacos de peso nas bordas, com uma araucária ao fundo.', "w": 720, "h": 1280,
+        "link": "/silagem-de-milho/", "grupo": 'silo'},
+    "lona-sacos-araucaria": {"titulo": 'Cobertura do silo com lona e fileiras de sacos', "alt": 'Lona branca do silo trincheira presa por fileiras de sacos de peso, com araucária ao fundo', "legenda": 'A cobertura do silo de perto: lona branca presa por fileiras de sacos de peso, na borda e atravessando o silo.', "w": 720, "h": 1280,
+        "link": "/silagem-de-milho/", "grupo": 'silo'},
+    "lona-silos-graneleiros": {"titulo": 'Silo trincheira coberto, com silos graneleiros ao fundo', "alt": 'Silo trincheira de silagem coberto com lona e sacos de peso, com silos graneleiros metálicos ao fundo', "legenda": 'Silo trincheira coberto com lona e sacos de peso. Ao fundo, os silos graneleiros metálicos da estância.', "w": 720, "h": 1280,
+        "link": "/silagem-de-milho/", "grupo": 'silo'},
+    "silo-parede-madeira-1": {"titulo": 'Silo trincheira com parede de madeira', "alt": 'Silo trincheira com parede de madeira escorada por estacas, com silos graneleiros ao fundo', "legenda": 'Silo trincheira com parede de pranchas de madeira, escorada por estacas, com os silos graneleiros ao fundo.', "w": 1280, "h": 960,
+        "link": "/carga-de-silagem/", "grupo": 'silo'},
+    "silo-parede-madeira-2": {"titulo": 'Parede de madeira de um silo trincheira', "alt": 'Parede de pranchas de madeira de um silo trincheira, escorada por estacas inclinadas', "legenda": 'A parede de madeira do silo trincheira vista de fora: pranchas horizontais escoradas por estacas inclinadas.', "w": 1280, "h": 960,
+        "link": "/silagem-de-milho/", "grupo": 'silo'},
+    "silagem-face-detalhe": {"titulo": 'Silagem de milho na face aberta do silo', "alt": 'Silagem de milho picada e compactada, vista de perto na face aberta do silo trincheira', "legenda": 'A face aberta do silo, de perto: silagem de milho picada e compactada, como é carregada a granel no caminhão.', "w": 720, "h": 1280,
+        "link": "/silagem-de-milho/", "grupo": 'silagem'},
+    "silagem-face-parede": {"titulo": 'Silagem de milho compactada junto à parede do silo', "alt": 'Silagem de milho picada e compactada junto à parede do silo trincheira', "legenda": 'Silagem de milho picada, compactada até encostar na parede do silo trincheira.', "w": 720, "h": 1280,
+        "link": "/silagem-de-milho/", "grupo": 'silagem'},
+    "bolas-pre-secado": {"titulo": 'Bolas de pré-secado de azevém embaladas em filme', "alt": 'Bolas de pré-secado de azevém (silagem pré-secada) embaladas em filme branco, lado a lado entre muros de tijolo', "legenda": f"Bolas de pré-secado de azevém, também chamadas de bolas de silagem, embaladas em filme branco e guardadas lado a lado entre muros de tijolo. Cada bola pesa cerca de {KG} kg e é vendida por unidade.", "w": 720, "h": 1280,
+        "link": "/pre-secado-de-azevem/", "grupo": 'presecado'},
+    "bolas-video-capa": {"titulo": 'Vídeo das bolas de pré-secado de azevém', "alt": 'Bolas de pré-secado de azevém embaladas em filme branco, na capa do vídeo gravado na estância', "legenda": '', "w": 576, "h": 1024,
+        "link": "/pre-secado-de-azevem/", "grupo": None},
+}
+ROTULO_LINK = {"/silagem-de-milho/": "a silagem de milho", "/carga-de-silagem/": "a carga fechada de silagem",
+               "/silagem-a-venda-sc/": "silagem à venda em SC", "/pre-secado-de-azevem/": "o pré-secado de azevém"}
+GRUPOS_GALERIA = ("silo", "silagem", "presecado")
+OG_ALT = {"og.jpg": f"Silo trincheira de silagem de milho coberto com lona e sacos de peso, na {NOME}, em {LOCAL}",
+          "og-silagem.jpg": f"Silagem de milho picada e compactada, vista de perto, na {NOME}, em {LOCAL}",
+          "og-presecado.jpg": f"Bolas de pré-secado de azevém embaladas em filme branco, na {NOME}, em {LOCAL}"}
+
+
+def img(nome, alt=None, lazy=True, extra="", sizes=TAM_PADRAO):
+    f = FOTOS[nome]
+    w, h = f["w"], f["h"]
+    alt = f["alt"] if alt is None else alt
     l = ' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"'
     # versões menores geradas em site-src/fotos (nome-360.webp, nome-540.webp, nome-640.webp)
     var = [(int(m), f"/fotos/{nome}-{m}.webp") for m in ("360", "540", "640") if (SRC / "fotos" / f"{nome}-{m}.webp").exists()]
     ss = (f' srcset="{", ".join(f"{u} {m}w" for m, u in var)}, /fotos/{nome}.webp {w}w" sizes="{sizes}"') if var else ""
     return f'<img src="/fotos/{nome}.webp"{ss} alt="{escape(alt)}" width="{w}" height="{h}"{l}{extra}>'
+
+
+def foto_heroi(nome, data=True, alt_fim=None):
+    """Figura do herói: alt = base do catálogo + local; legenda = título + 'foto real' + local (+ data)."""
+    f = FOTOS[nome]
+    alt = f["alt"] + (alt_fim if alt_fim is not None else f", na {NOME}, em {LOCAL}")
+    leg = f'{f["titulo"]} · foto real, {LOCAL}' + (", novembro de 2026" if data else "")
+    return f'<figure>{img(nome, alt, lazy=False)}<figcaption>{escape(leg)}</figcaption></figure>'
 
 
 NAV = [("/silagem-de-milho/", "Silagem de milho"), ("/carga-de-silagem/", "Carga fechada"), ("/pre-secado-de-azevem/", "Pré-secado"),
@@ -194,13 +240,31 @@ def pagina(caminho, title, desc, corpo, grafo, barra_msg, barra_txt, og="og.jpg"
           f'<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag("js",new Date());gtag("config","{gid}")</script>\n') if gid else ""
     erro = caminho == "/404.html"
     if not erro:
-        mi = re.search(r'<img src="/fotos/([^"]+)"[^>]*fetchpriority="high"', corpo)
+        mi = re.search(r'<img src="/fotos/([\w-]+)\.webp"[^>]*fetchpriority="high"', corpo)
+        heroi = mi.group(1) if mi else None
+        usadas = {}
+        for m in re.finditer(r'<img src="/fotos/([\w-]+)\.webp"[^>]*? alt="([^"]*)"', corpo):
+            if m.group(1) in FOTOS:
+                usadas.setdefault(m.group(1), unescape(m.group(2)))
+        objs = []
+        for nm, alt_usado in usadas.items():
+            f = FOTOS[nm]
+            o = {"@type": "ImageObject", "@id": f"{url}#foto-{nm}", "contentUrl": f"{DOM}/fotos/{nm}.webp",
+                 "url": f"{DOM}/fotos/{nm}.webp", "name": f["titulo"], "caption": alt_usado}
+            if f["legenda"]:
+                o["description"] = f["legenda"]
+            o.update({"width": f["w"], "height": f["h"], "encodingFormat": "image/webp", "creditText": f"{NOME} ({MARCA})",
+                      "creator": {"@id": f"{DOM}/#estancia"}, "copyrightNotice": f"© {NOME} ({MARCA})",
+                      "contentLocation": {"@type": "Place", "name": f"{CID}, Santa Catarina, Brasil"}})
+            if nm == heroi:
+                o["representativeOfPage"] = True
+            objs.append(o)
         grafo = grafo + [{
             "@type": "WebPage", "@id": f"{url}#pagina", "url": url, "name": title, "description": desc,
             "inLanguage": "pt-BR", "isPartOf": {"@id": f"{DOM}/#site"}, "about": {"@id": f"{DOM}/#estancia"},
             "publisher": {"@id": f"{DOM}/#estancia"}, "dateModified": F["atualizado_em"],
-            **({"primaryImageOfPage": {"@type": "ImageObject", "url": f"{DOM}/fotos/{mi.group(1)}",
-                                       "contentLocation": LOCAL}} if mi else {}), **(extra or {})}]
+            **({"image": [{"@id": o["@id"]} for o in objs]} if objs else {}),
+            **({"primaryImageOfPage": {"@id": f"{url}#foto-{heroi}"}} if heroi in usadas else {}), **(extra or {})}] + objs
         if caminho != "/" and not any(g.get("@type") == "WebSite" for g in grafo):
             grafo = grafo + [{"@type": "WebSite", "@id": f"{DOM}/#site", "url": f"{DOM}/", "name": "Estância Safra"}]
     robots = "noindex,follow" if erro else "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"
@@ -227,9 +291,11 @@ def pagina(caminho, title, desc, corpo, grafo, barra_msg, barra_txt, og="og.jpg"
 <meta property="og:image" content="{DOM}/fotos/{og}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Silos e volumoso da {NOME}, em {LOCAL}">
+<meta property="og:image:alt" content="{escape(OG_ALT[og])}">
 <meta property="og:updated_time" content="{F['atualizado_em']}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{DOM}/fotos/{og}">
+<meta name="twitter:image:alt" content="{escape(OG_ALT[og])}">
 <link rel="sitemap" type="application/xml" href="/sitemap.xml">
 <link rel="alternate" type="text/plain" title="Resumo para IA" href="/llms.txt">
 {VERIF}<meta name="theme-color" content="#0B4D2D">
@@ -262,6 +328,7 @@ def pagina(caminho, title, desc, corpo, grafo, barra_msg, barra_txt, og="og.jpg"
 <li><a href="/pre-secado-a-venda/">Pré-secado à venda</a></li></ul></div>
 <div><b>Atendimento</b><ul>
 <li><a href="/regiao/">Entrega e região</a></li>
+<li><a href="/fotos/">Fotos dos silos e das bolas</a></li>
 <li><a href="/contato/">Contato e pedido</a></li>
 <li><a href="/politica-de-venda/">Entrega, retirada e devolução</a></li>
 <li><a href="{F['perfil_google']}" rel="noopener">Ver a estância no Google</a></li>
@@ -324,7 +391,7 @@ home = f"""
 <div class="acoes">{wa(msg_home, "heroi-home", "Chamar no WhatsApp", "bt claro")}<a class="bt linha" href="#oferta">Ver preços e estoque</a></div>
 {PROVA}
 </div>
-<figure>{img("silo-coberto-eucaliptos", f"Silo trincheira de silagem de milho coberto com lona e sacos de peso na {NOME}, em {LOCAL}", lazy=False)}<figcaption>Foto real · {LOCAL}, novembro de 2026</figcaption></figure>
+{foto_heroi("silo-coberto-eucaliptos")}
 </div></div>
 
 <section id="oferta" class="banda" style="margin-top:0"><div class="wrap">
@@ -338,12 +405,12 @@ home = f"""
 <p class="rot">Os dois volumosos</p>
 <h2>Escolha o que a sua dieta precisa</h2>
 <div class="duas">
-<article class="cartao"><div class="foto">{img("silagem-face-detalhe", "Face do silo aberta mostrando a silagem de milho picada e compactada", sizes="(min-width:901px) 540px, 100vw")}</div>
+<article class="cartao"><div class="foto">{img("silagem-face-detalhe", sizes="(min-width:901px) 540px, 100vw")}</div>
 <div class="corpo"><h3><a href="/silagem-de-milho/">Silagem de milho</a></h3>
 <p class="preco">R$ {PT} <small>por tonelada a partir de {MIN} t · R$ {PKG} o kg</small></p>
 <p>{T} toneladas em silos trincheira cobertos com lona e sacos de peso. Vendida por tonelada; o pedido ideal é a carga fechada de {CARGA}. Abaixo de {MIN} t, sob consulta.</p>
 <a class="bt" href="/silagem-de-milho/">Ver a silagem de milho</a></div></article>
-<article class="cartao"><div class="foto">{img("bolas-pre-secado", "Bolas de pré-secado de azevém embaladas em filme branco, armazenadas entre muros de tijolo", sizes="(min-width:901px) 540px, 100vw")}</div>
+<article class="cartao"><div class="foto">{img("bolas-pre-secado", sizes="(min-width:901px) 540px, 100vw")}</div>
 <div class="corpo"><h3><a href="/pre-secado-de-azevem/">Pré-secado de azevém</a></h3>
 <p class="preco">R$ {PB} <small>por bola de cerca de {KG} kg</small></p>
 <p>Bolas embaladas em filme, com peso entre {KMIN} e {KMAX} kg. Vendidas por unidade: leve uma, dez ou a carga fechada.</p>
@@ -362,16 +429,16 @@ home = f"""
 <section><div class="wrap">
 <p class="rot">Veja antes de vir</p>
 <h2>Fotos reais dos silos e das bolas</h2>
-<p class="lead">Todas as fotos desta página foram feitas na estância em novembro de 2026. Antes de comprar, veja <a href="/silagem-a-venda-sc/">como avaliar silagem à venda em SC</a> e <a href="/pre-secado-a-venda/">como avaliar uma bola de pré-secado</a>.</p>
+<p class="lead">Todas as fotos desta página foram feitas na estância em novembro de 2026. Antes de comprar, veja <a href="/silagem-a-venda-sc/">como avaliar silagem à venda em SC</a> e <a href="/pre-secado-a-venda/">como avaliar uma bola de pré-secado</a>. <a href="/fotos/">Ver todas as fotos</a>.</p>
 <div class="galeria mosaico">
-<figure>{img("silo-lona-araucaria", "Silo trincheira coberto com lona branca, com araucária ao fundo")}<figcaption>Silo coberto, com a araucária ao fundo</figcaption></figure>
-<figure>{img("silo-trincheira-lateral", "Lateral de um silo trincheira com muro de tijolo e lona presa por sacos", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Silo trincheira com muro de tijolo</figcaption></figure>
-<figure>{img("lona-sacos-araucaria", "Lona branca do silo presa por fileiras de sacos, com uma araucária ao fundo", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Lona vedada com fileiras de sacos</figcaption></figure>
-<figure>{img("silagem-face-parede", "Silagem de milho compactada junto à parede do silo", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Silagem compactada junto à parede</figcaption></figure>
-<figure>{img("silos-vista-vale", "Dois silos trincheira cobertos, lado a lado, com pasto ao fundo", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Dois silos lado a lado</figcaption></figure>
+<figure>{img("silo-lona-araucaria")}<figcaption>Silo coberto, com a araucária ao fundo</figcaption></figure>
+<figure>{img("silo-trincheira-lateral", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Silo trincheira com muro de tijolo</figcaption></figure>
+<figure>{img("lona-sacos-araucaria", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Lona vedada com fileiras de sacos</figcaption></figure>
+<figure>{img("silagem-face-parede", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Silagem compactada junto à parede</figcaption></figure>
+<figure>{img("silos-vista-vale", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Dois silos lado a lado</figcaption></figure>
 </div></div></section>
 
-<div class="faixa-foto">{img("lona-silos-graneleiros", "Silo trincheira coberto com lona e sacos de peso, com silos graneleiros ao fundo", sizes="100vw")}
+<div class="faixa-foto">{img("lona-silos-graneleiros", sizes="100vw")}
 <div class="wrap"><p class="rot">Nosso jeito de vender</p>
 <h2>O que está no site é o que você encontra na estância</h2>
 <div class="tres">
@@ -433,7 +500,7 @@ sil = f"""
 <div class="acoes">{wa(msg_sil, "heroi-silagem", "Pedir pelo WhatsApp", "bt claro")}<a class="bt linha" href="#calculadora">Calcular quantas toneladas</a></div>
 {PROVA}
 </div>
-<figure>{img("silagem-face-detalhe", f"Silagem de milho picada e compactada na face aberta do silo, na {NOME}", lazy=False)}<figcaption>Foto real · {LOCAL}, novembro de 2026</figcaption></figure>
+{foto_heroi("silagem-face-detalhe")}
 </div></div>
 
 <section><div class="wrap">
@@ -476,15 +543,16 @@ sil = f"""
 <p class="rot">Armazenagem</p>
 <h2>Como a silagem está guardada</h2>
 <div class="midia">
-<div>{img("silo-lona-araucaria", "Silo trincheira coberto com lona branca e fileiras de sacos, com araucária ao fundo")}</div>
+<div>{img("silo-lona-araucaria")}</div>
 <div><p>A silagem de milho da {NOME} fica em silos trincheira, com paredes de tijolo e de madeira, cobertos com lona e fileiras de sacos de peso por cima e nas bordas. As fotos mostram os silos como estavam em novembro de 2026.</p>
 <p>Na retirada, o carregamento é feito direto da face do silo para o seu caminhão. Vale combinar o transporte para que a silagem chegue e seja usada ou reensilada o quanto antes: silagem exposta ao ar perde qualidade. Veja <a href="/silagem-a-venda-sc/#frete">quanto a silagem custa entregue na sua propriedade</a> e por quanto tempo ela aguenta fora do silo.</p></div>
 </div>
-<div class="galeria" style="margin-top:20px">
-<figure>{img("silo-coberto-eucaliptos", "Silo trincheira coberto visto de frente, com eucaliptos ao fundo", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Silo coberto, visto de frente</figcaption></figure>
-<figure>{img("silagem-face-parede", "Silagem de milho compactada junto à parede do silo", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Face do silo junto à parede</figcaption></figure>
-<figure>{img("lona-silos-graneleiros", "Lona do silo com sacos de peso e silos metálicos ao fundo", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Cobertura com lona e sacos</figcaption></figure>
-<figure>{img("silo-trincheira-lateral", "Lateral do silo trincheira com muro de tijolo", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Muro lateral do silo</figcaption></figure>
+<p class="nota" style="margin-top:20px"><a href="/fotos/#silos">Ver todas as fotos dos silos trincheira</a></p>
+<div class="galeria" style="margin-top:12px">
+<figure>{img("silo-coberto-eucaliptos", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Silo coberto, visto de frente</figcaption></figure>
+<figure>{img("silagem-face-parede", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Face do silo junto à parede</figcaption></figure>
+<figure>{img("lona-silos-graneleiros", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Cobertura com lona e sacos</figcaption></figure>
+<figure>{img("silo-trincheira-lateral", sizes="(min-width:901px) 280px, 50vw")}<figcaption>Muro lateral do silo</figcaption></figure>
 </div>
 </div></section>
 
@@ -537,7 +605,7 @@ pre = f"""
 <div class="acoes">{wa(msg_pre, "heroi-presecado", "Pedir pelo WhatsApp", "bt claro")}<a class="bt linha" href="#comparar">Comparar com a silagem</a></div>
 {PROVA}
 </div>
-<figure>{img("bolas-pre-secado", f"Dezenas de bolas de pré-secado de azevém embaladas em filme branco na {NOME}", lazy=False)}<figcaption>Foto real · {LOCAL}, novembro de 2026</figcaption></figure>
+{foto_heroi("bolas-pre-secado")}
 </div></div>
 
 <section><div class="wrap">
@@ -564,7 +632,8 @@ pre = f"""
 <div><p>O vídeo e as fotos mostram as bolas de pré-secado de azevém como estavam armazenadas em novembro de 2026: embaladas em filme branco, lado a lado, entre os muros de tijolo.</p>
 <p>O pré-secado é o azevém cortado, deixado murchar no campo e depois enfardado e embalado em filme, que veda a entrada de ar. Por ser vendido em bolas fechadas, é prático de transportar e de usar aos poucos: a bola só começa a perder qualidade depois de aberta ou se o filme for furado.</p>
 <p>Recebeu outra oferta de bola? <a href="/pre-secado-a-venda/#comparar-bolas">Compare o pré-secado à venda pelo preço por quilo</a>.</p>
-<p>{wa(msg_pre, "video-presecado", "Perguntar pelo estoque")}</p></div>
+<p>{wa(msg_pre, "video-presecado", "Perguntar pelo estoque")}</p>
+<p class="nota"><a href="/fotos/#pre-secado">Ver as fotos das bolas de pré-secado</a></p></div>
 </div></div></section>
 
 <section id="comparar"><div class="wrap">
@@ -584,7 +653,7 @@ pre = f"""
 prod_pre = {"@type": "Product", "@id": f"{DOM}/pre-secado-de-azevem/#produto", "name": "Pré-secado de azevém em bola",
             "sku": "SAFRA-PRESECADO-BOLA", "url": f"{DOM}/pre-secado-de-azevem/",
             "description": f"Pré-secado de azevém em bolas de cerca de {KG} kg ({KMIN} a {KMAX} kg), embaladas em filme, vendido por unidade pela {NOME}, em {LOCAL}.",
-            "category": "Volumoso para alimentação animal", "image": [f"{DOM}/fotos/bolas-pre-secado.webp"],
+            "category": "Volumoso para alimentação animal", "image": [f"{DOM}/fotos/bolas-pre-secado.webp", f"{DOM}/fotos/bolas-video-capa.webp"],
             "brand": {"@type": "Brand", "name": MARCA},
             "weight": {"@type": "QuantitativeValue", "minValue": KMIN, "maxValue": KMAX, "unitCode": "KGM"},
             "offers": oferta(P["preco_bola"], "C62", "bola")}
@@ -690,7 +759,7 @@ sc = f"""
 <div class="acoes">{wa(msg_sc, "heroi-silagem-sc", "Pedir pelo WhatsApp", "bt claro")}<a class="bt linha" href="#frete">Somar o frete</a></div>
 {PROVA}
 </div>
-<figure>{img("silo-trincheira-lateral", f"Silo trincheira de silagem de milho com muro de tijolo e lona presa por sacos, na {NOME}, em {LOCAL}", lazy=False)}<figcaption>Foto real · {LOCAL}, novembro de 2026</figcaption></figure>
+{foto_heroi("silo-trincheira-lateral")}
 </div></div>
 
 <section><div class="wrap">
@@ -781,7 +850,7 @@ sc = f"""
 <p class="rot">Por que no Oeste</p>
 <h2>O Oeste catarinense concentra a silagem de milho de SC</h2>
 <div class="midia">
-<div>{img("silagem-face-parede", f"Silagem de milho compactada junto à parede de um silo trincheira na {NOME}")}</div>
+<div>{img("silagem-face-parede")}</div>
 <div><p>As microrregiões de São Miguel do Oeste, Chapecó e Concórdia, ligadas à pecuária leiteira, respondem por mais de 50% da produção de silagem de Santa Catarina, segundo o Boletim Agropecuário da Epagri/Cepa de janeiro de 2025 ({fonte("cepa", "Agrolink, 2025")}). {CID} fica na microrregião de Concórdia.</p>
 <p>Para quem compra, isso significa oferta perto e frete curto. A {NOME} atende {CID_TXT} e outros municípios {ALC}. Veja <a href="/regiao/">como funciona a entrega e quais cidades são atendidas</a>.</p>
 <p>Também precisa de volumoso em bola? Veja o <a href="/pre-secado-a-venda/">pré-secado à venda, em bolas de cerca de {KG} kg</a>.</p></div>
@@ -869,7 +938,7 @@ cg = f"""
 <div class="acoes">{wa(msg_cg, "heroi-carga", "Pedir cargas pelo WhatsApp", "bt claro")}<a class="bt linha" href="#calculadora">Quantas cargas eu preciso</a></div>
 {PROVA}
 </div>
-<figure>{img("silo-coberto-eucaliptos", f"Silo trincheira de silagem de milho coberto com lona e sacos de peso, de onde sai a carga fechada, na {NOME}", lazy=False)}<figcaption>Foto real · {LOCAL}, novembro de 2026</figcaption></figure>
+{foto_heroi("silo-coberto-eucaliptos", alt_fim=f", de onde sai a carga fechada, na {NOME}")}
 </div></div>
 
 <section><div class="wrap">
@@ -939,7 +1008,7 @@ cg = f"""
 <h2>Uma carga de {C2} t precisa ser usada ou reensilada logo</h2>
 <p class="lead">Silagem de milho fora do silo deve ser fornecida em até 48 horas de exposição ao ar, segundo um estudo da Unoesc ({fonte("unoesc", "Unoesc, SC")}). Para gastar {C2} toneladas em 48 horas, são {br(POR_DIA)} kg por dia: a {EX_K} kg por animal, cerca de {ANIMAIS_48H} animais. Rebanho menor deve reensilar a carga no mesmo dia.</p>
 <div class="midia">
-<div>{img("silo-parede-madeira-1", f"Silo trincheira de parede de madeira escorada, com silos graneleiros ao fundo, na {NOME}", w=1280, h=960, sizes="(min-width:901px) 540px, 100vw")}</div>
+<div>{img("silo-parede-madeira-1", sizes="(min-width:901px) 540px, 100vw")}</div>
 <div><p>Reensilar depois de 36 horas no ar reduziu o valor nutritivo e aumentou as perdas de matéria seca, segundo a Pesquisa Agropecuária Brasileira ({fonte("pab", "PAB, 2018")}). Por isso, combine o dia da carga com o dia em que você vai compactar e cobrir com lona.</p>
 <p>A Embrapa estima em até 15% a perda por deterioração depois que a silagem sai do silo e a classifica como evitável ({fonte("ct74", "Embrapa, 2014")}). Na carga fechada, a {NOME} carrega a silagem direto da face do silo, para ela sair da estância com o mínimo de tempo no ar.</p>
 <p>Para reensilar, a Embrapa recomenda, na ensilagem, camadas de no máximo 20 cm bem compactadas e lona de pelo menos 200 micras, com pesos por cima ({fonte("ct114", "Comunicado Técnico 114, 2017")}). Faça isso no mesmo dia em que a carga chega.</p>
@@ -1015,7 +1084,7 @@ pv = f"""
 <div class="acoes">{wa(msg_pv, "heroi-pre-secado-venda", "Pedir pelo WhatsApp", "bt claro")}<a class="bt linha" href="#comparar-bolas">Comparar ofertas por quilo</a></div>
 {PROVA}
 </div>
-<figure>{img("bolas-pre-secado", f"Bolas de pré-secado embaladas em filme branco à venda na {NOME}, em {LOCAL}", lazy=False)}<figcaption>Foto real · {LOCAL}, novembro de 2026</figcaption></figure>
+{foto_heroi("bolas-pre-secado")}
 </div></div>
 
 <section><div class="wrap">
@@ -1201,7 +1270,7 @@ reg = f"""
 <p class="sub">A {NOME} entrega silagem de milho e pré-secado de azevém em {N_ENT} municípios do Oeste e do Meio-Oeste de Santa Catarina e do Norte do Rio Grande do Sul, {ALC} da estância, em {LOCAL}. O pedido ideal é a carga fechada de {CARGA} num caminhão. O frete é orçado pelo WhatsApp. Quem preferir retira na estância.</p>
 <div class="acoes">{wa(msg_reg, "heroi-regiao", "Pedir orçamento de entrega", "bt claro")}<a class="bt linha" href="{F['perfil_google']}" rel="noopener">Abrir no Google Maps</a></div>
 </div>
-<figure>{img("silos-vista-vale", f"Silos trincheira cobertos na {NOME}, com pasto e mata ao fundo, em {LOCAL}", lazy=False)}<figcaption>Foto real · {LOCAL}, novembro de 2026</figcaption></figure>
+{foto_heroi("silos-vista-vale")}
 </div></div>
 
 <section><div class="wrap">
@@ -1249,17 +1318,61 @@ pagina("/regiao/", f"Entrega de silagem até {EMAX} km de estrada de {CID} (SC)"
        reg, [NEGOCIO, LD_REG, migalha("Entrega e região", "/regiao/")], msg_reg, f"Entrega até {EMAX} km de {CID}",
        extra={"citation": CIT_CID})
 
+# ---------------------------------------------------------------- FOTOS (galeria)
+def fig_galeria(nome, lazy=True):
+    f = FOTOS[nome]
+    leg = f'<b>{escape(f["titulo"])}</b>{escape(f["legenda"])}<br><a href="{f["link"]}">Ver {ROTULO_LINK[f["link"]]}</a>'
+    return (f'<figure id="{nome}">{img(nome, lazy=lazy, sizes="(min-width:901px) 360px, (min-width:601px) 50vw, 100vw")}'
+            f'<figcaption>{leg}</figcaption></figure>')
+
+
+FOTOS_GALERIA = {g: [n for n, f in FOTOS.items() if f["grupo"] == g] for g in GRUPOS_GALERIA}
+N_FOTOS = sum(len(v) for v in FOTOS_GALERIA.values())
+msg_fotos_h = msg_home
+fot = f"""
+<div class="heroi"><div class="wrap">
+<div class="txt">
+<p class="migalha"><a href="/">Início</a> › Fotos</p>
+<h1>Fotos reais dos silos trincheira, da silagem de milho e das bolas de pré-secado</h1>
+<p class="sub">Todas as fotos foram feitas na {NOME}, em {LOCAL}, em novembro de 2026. Mostram como a silagem de milho e o pré-secado de azevém estão guardados e como saem para a sua propriedade.</p>
+<div class="acoes">{wa(msg_home, "heroi-fotos", "Chamar no WhatsApp", "bt claro")}<a class="bt linha" href="#silos">Ver as fotos</a></div>
+</div>
+{foto_heroi("silos-vista-vale")}
+</div></div>
+
+<section id="silos"><div class="wrap">
+<p class="rot">Silos</p>
+<h2>Silos trincheira</h2>
+<p class="lead">A silagem de milho da {NOME} fica em silos trincheira cobertos com lona branca e sacos de peso. Há silos com muro de tijolo e com parede de madeira.</p>
+<div class="fotos">
+{chr(10).join(fig_galeria(n) for n in FOTOS_GALERIA["silo"])}
+</div></div></section>
+
+<section id="silagem"><div class="wrap">
+<p class="rot">Silagem</p>
+<h2>Silagem de milho na face do silo</h2>
+<p class="lead">A silagem de milho é vendida a granel, por tonelada, carregada da face do silo direto no caminhão. <a href="/silagem-de-milho/">Veja o preço e o estoque da silagem de milho</a>.</p>
+<div class="fotos">
+{chr(10).join(fig_galeria(n) for n in FOTOS_GALERIA["silagem"])}
+</div></div></section>
+
+<section id="pre-secado"><div class="wrap">
+<p class="rot">Pré-secado</p>
+<h2>Bolas de pré-secado de azevém</h2>
+<p class="lead">O pré-secado de azevém é vendido por bola, a R$ {PB} cada. <a href="/pre-secado-de-azevem/">Veja o preço, o peso e o vídeo das bolas de pré-secado</a>.</p>
+<div class="fotos">
+{chr(10).join(fig_galeria(n) for n in FOTOS_GALERIA["presecado"])}
+</div></div></section>
+{chamada(f"Silagem de milho a R$ {PT} a tonelada e pré-secado a R$ {PB} a bola", f"Retirada em {LOCAL} ou entrega {ALC}. Diga o produto, a quantidade e a sua cidade.", msg_home, "chamada-fotos")}
+"""
+pagina("/fotos/", "Fotos de silo trincheira, silagem de milho e bolas de pré-secado",
+       f"{N_FOTOS} fotos reais de silos trincheira, silagem de milho e bolas de pré-secado de azevém na {NOME}, em {LOCAL}, feitas em novembro de 2026.",
+       fot, [NEGOCIO, migalha("Fotos", "/fotos/")], msg_home, f"Silagem R$ {PT}/t · pré-secado R$ {PB}/bola",
+       extra={"@type": "ImageGallery", "datePublished": F["fotos_em"], "dateModified": max(F["fotos_em"], F["atualizado_em"])})
+
 # ---------------------------------------------------------------- PÁGINAS POR MUNICÍPIO
 FOTOS_CID = ["silo-coberto-eucaliptos", "silagem-face-detalhe", "bolas-pre-secado", "silo-trincheira-lateral",
              "lona-sacos-araucaria", "silo-lona-araucaria", "silagem-face-parede", "lona-silos-graneleiros"]
-ALT_CID = {"silo-coberto-eucaliptos": "Silo trincheira de silagem de milho coberto com lona e sacos de peso",
-           "silagem-face-detalhe": "Silagem de milho picada e compactada na face aberta do silo",
-           "bolas-pre-secado": "Bolas de pré-secado de azevém embaladas em filme branco",
-           "silo-trincheira-lateral": "Silo trincheira com muro de tijolo e lona presa por sacos",
-           "lona-sacos-araucaria": "Silo coberto com lona e sacos de peso, com araucária ao fundo",
-           "silo-lona-araucaria": "Lona do silo de silagem de milho com araucária ao fundo",
-           "silagem-face-parede": "Silagem de milho compactada junto à parede do silo",
-           "lona-silos-graneleiros": "Silo trincheira coberto com lona, com silos graneleiros ao fundo"}
 ESTADO = {"SC": "Santa Catarina", "RS": "Rio Grande do Sul"}
 
 
@@ -1298,7 +1411,7 @@ for i, z in enumerate(sorted(PAGS, key=lambda z: z["estrada_km"])):
 <p class="sub">A {NOME} fica em {LOCAL}, a {br(z['reta_km'], 1)} km em linha reta da sede de {nm}: cerca de {z['estrada_km']} km e {tempo(z['estrada_min'])} pela estrada. Entregamos silagem de milho e pré-secado de azevém em {nm} com frete orçado pelo WhatsApp, ou você retira na estância.</p>
 <div class="acoes">{wa(msg, "heroi-" + z["slug"], f"Pedir orçamento para {nm}", "bt claro")}<a class="bt linha" href="/regiao/">Ver todas as cidades</a></div>
 </div>
-<figure>{img(foto, f"{ALT_CID[foto]}, na {NOME}, em {LOCAL}", lazy=False)}<figcaption>Foto real · {LOCAL}</figcaption></figure>
+{foto_heroi(foto, data=False)}
 </div></div>
 
 <section><div class="wrap">
@@ -1365,7 +1478,7 @@ con = f"""
 <div class="acoes">{wa(msg_con, "heroi-contato", "Chamar no WhatsApp", "bt claro")}</div>
 {PROVA}
 </div>
-<figure>{img("lona-sacos-araucaria", f"Silo coberto com lona e sacos de peso na {NOME}, com araucária ao fundo", lazy=False)}<figcaption>Foto real · {LOCAL}, novembro de 2026</figcaption></figure>
+{foto_heroi("lona-sacos-araucaria")}
 </div></div>
 
 <section class="fim"><div class="wrap">
@@ -1510,10 +1623,11 @@ for f in (SRC / "fotos").iterdir():
     if not alvo.exists() or alvo.stat().st_size != f.stat().st_size:
         shutil.copyfile(f, alvo)
 
-urls = ["/", "/silagem-de-milho/", "/carga-de-silagem/", "/pre-secado-de-azevem/", "/silagem-a-venda-sc/", "/pre-secado-a-venda/", "/regiao/"] + URLS_CID + ["/contato/", "/politica-de-venda/", "/privacidade/"]
+urls = ["/", "/silagem-de-milho/", "/carga-de-silagem/", "/pre-secado-de-azevem/", "/silagem-a-venda-sc/", "/pre-secado-a-venda/", "/regiao/", "/fotos/"] + URLS_CID + ["/contato/", "/politica-de-venda/", "/privacidade/"]
 
 
 LASTMOD = {u: max(GUIAS_EM, F["atualizado_em"]) for u in ("/silagem-a-venda-sc/", "/pre-secado-a-venda/")}
+LASTMOD["/fotos/"] = max(F["fotos_em"], F["atualizado_em"])
 LASTMOD["/privacidade/"] = max(F["privacidade_em"], F["atualizado_em"])
 LASTMOD["/politica-de-venda/"] = max(VENDA_EM, F["atualizado_em"])
 
@@ -1566,6 +1680,7 @@ QA_LLMS = [
 - [Pré-secado de azevém]({DOM}/pre-secado-de-azevem/): preço por bola e por quilo, peso, vídeo, comparação com a silagem.
 - [Silagem à venda em SC]({DOM}/silagem-a-venda-sc/): onde e como comprar silagem de milho em Santa Catarina, o que perguntar ao vendedor, custo com frete, como avaliar antes de comprar e quanto tempo dura fora do silo, com fontes da Embrapa.
 - [Pré-secado à venda]({DOM}/pre-secado-a-venda/): quanto custa e quanto pesa uma bola, comparador de preço por quilo, diferença para feno e silagem, como avaliar e guardar as bolas.
+- [Fotos]({DOM}/fotos/): fotos reais dos silos trincheira, da silagem de milho na face do silo e das bolas de pré-secado, com legenda.
 - [Entrega e região]({DOM}/regiao/): os municípios atendidos {ALC}, com distância, tempo de estrada, rebanho leiteiro (IBGE) e quais são sob consulta.
 - [Contato]({DOM}/contato/): pedido pelo WhatsApp ou por telefone, {TEL_TXT}.
 - [Política de venda]({DOM}/politica-de-venda/): preços sem frete, carga mínima, entrega e frete orçado, retirada e devolução (não há troca nem devolução depois do carregamento).
@@ -1619,6 +1734,59 @@ if V.get("bing"):
     (OUT / "BingSiteAuth.xml").write_text(f'<?xml version="1.0"?>\n<users>\n\t<user>{V["bing"]}</user>\n</users>\n', encoding="utf-8")
 if V.get("indexnow_chave"):
     (OUT / f"{V['indexnow_chave']}.txt").write_text(V["indexnow_chave"], encoding="utf-8")
+
+# ---------------------------------------------------------------- TRAVAS (o build recusa foto sem cadastro, alt fora da regra, <img> sem alt)
+erros = []
+base = sorted(f.name[:-5] for f in (SRC / "fotos").glob("*.webp") if not re.search(r"-(360|540|640)$", f.stem))
+erros += [f"foto sem cadastro em FOTOS: site-src/fotos/{n}.webp" for n in base if n not in FOTOS]
+vistos_alt = {}
+for n, f in FOTOS.items():
+    if not 50 <= len(f["alt"]) <= 125:
+        erros.append(f"alt de {n} com {len(f['alt'])} caracteres (precisa de 50 a 125)")
+    if f["alt"] in vistos_alt:
+        erros.append(f"alt repetido em {n} e {vistos_alt[f['alt']]}")
+    vistos_alt[f["alt"]] = n
+for h in OUT.rglob("*.html"):
+    for tag in re.findall(r"<img\b[^>]*>", h.read_text(encoding="utf-8")):
+        m = re.search(r' alt="([^"]*)"', tag)
+        if not m or not m.group(1).strip():
+            erros.append(f"<img> sem alt ou com alt vazio em {h.relative_to(OUT)}: {tag[:80]}")
+pg_fotos = (OUT / "fotos" / "index.html").read_text(encoding="utf-8")
+for n, f in FOTOS.items():
+    if f["grupo"] in GRUPOS_GALERIA and f'<figure id="{n}">' not in pg_fotos:
+        erros.append(f"foto {n} (grupo {f['grupo']}) não aparece em /fotos/")
+def dim_webp(caminho):
+    """Largura e altura do cabeçalho do .webp (VP8X, VP8 ou VP8L); None se o formato for desconhecido."""
+    b = caminho.read_bytes()[:40]
+    if len(b) < 30 or b[:4] != b"RIFF" or b[8:12] != b"WEBP":
+        return None
+    k = b[12:16]
+    if k == b"VP8X":
+        return int.from_bytes(b[24:27], "little") + 1, int.from_bytes(b[27:30], "little") + 1
+    if k == b"VP8 ":
+        return int.from_bytes(b[26:28], "little") & 0x3fff, int.from_bytes(b[28:30], "little") & 0x3fff
+    if k == b"VP8L":
+        v = int.from_bytes(b[21:25], "little")
+        return (v & 0x3fff) + 1, ((v >> 14) & 0x3fff) + 1
+    return None
+
+
+for n, f in FOTOS.items():
+    arq = SRC / "fotos" / f"{n}.webp"
+    if not arq.exists():
+        erros.append(f"foto de FOTOS sem arquivo: site-src/fotos/{n}.webp")
+        continue
+    d = dim_webp(arq)
+    if d and d != (f["w"], f["h"]):
+        erros.append(f"{n}: catálogo diz {f['w']}x{f['h']}, o arquivo tem {d[0]}x{d[1]}")
+for h in OUT.rglob("*.html"):
+    for ss in re.findall(r' srcset="([^"]*)"', h.read_text(encoding="utf-8")):
+        for u in re.findall(r"(/fotos/[^\s,]+)", ss):
+            if not (OUT / u.lstrip("/")).exists():
+                erros.append(f"srcset em {h.relative_to(OUT)} cita {u}, que não existe em site/fotos")
+
+if erros:
+    sys.exit("ERRO NAS FOTOS:\n- " + "\n- ".join(erros))
 
 print(f"Site gerado em {OUT}")
 if not F.get("whatsapp_definitivo"):
