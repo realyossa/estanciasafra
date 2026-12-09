@@ -1,0 +1,45 @@
+{
+  "_leia": "Molde de guia por dados. Para criar uma página: copie para site-src/paginas/<slug>.json (o nome do arquivo é o slug), troque todos os campos e ponha publicar true. Arquivos que começam com _ nunca são publicados. Regras e travas: README.md, seção Páginas por dados.",
+  "slug": "modelo-materia-seca-silagem",
+  "intencao": "I0",
+  "publicar": false,
+  "publicado_em": "2026-12-09",
+  "title": "Matéria seca da silagem de milho e onde comprar em SC",
+  "description": "Qual a matéria seca certa da silagem de milho, segundo a Embrapa, e quanto custa a tonelada: R$ {PT} em {LOCAL}, com {T} t em estoque.",
+  "h1": "Qual a matéria seca certa da silagem de milho?",
+  "sub": "O ponto de corte do milho define a silagem. A {NOME} vende silagem a granel a R$ {PT} a tonelada, com retirada no silo em {LOCAL}.",
+  "foto": "silo-trincheira-lateral",
+  "resposta": "O milho deve ser cortado para silagem com 30 a 35% de matéria seca, segundo a Embrapa Gado de Leite [ct74]. Nesse ponto, a linha do leite fica entre 1/3 e 2/3 do grão. A silagem da {NOME} sai da face do silo trincheira a R$ {PT} a tonelada, em {LOCAL}, para pedidos de {MIN} t ou mais.",
+  "secoes": [
+    {
+      "pergunta": "Como saber se o milho está no ponto de cortar para silagem?",
+      "resposta": "Pela matéria seca, que deve ficar entre 30 e 35%, e pela consistência dos grãos, entre pastosa e farinácea/dura, com a linha do leite entre 1/3 e 2/3 do grão. A Embrapa avisa que olhar só a presença ou a ausência do dente não é seguro para decidir.",
+      "fontes": [
+        "ct74"
+      ]
+    },
+    {
+      "pergunta": "Quanto custa a silagem de milho pronta, sem precisar plantar?",
+      "resposta": "Na {NOME}, em {LOCAL}, a tonelada custa R$ {PT} para pedidos a partir de {MIN} t, sem frete, e há {T} toneladas em estoque. A entrega vai {ALC}, com frete orçado no WhatsApp; a retirada é na face do silo trincheira.",
+      "fontes": []
+    }
+  ],
+  "fontes": {
+    "ct74": {
+      "nome": "Embrapa Gado de Leite, Comunicado Técnico 74: Produção de Silagem de Milho para Suplementação do Rebanho Leiteiro",
+      "url": "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/991566/1/COT74PersioProducaodeSilagemdeMilhoparaSuplementacaodoRebanhoLeiteiro.pdf",
+      "ano": 2014,
+      "trecho": "No momento do corte do milho para silagem, o teor de matéria seca deve estar entre 30 a 35% (Tabela 4). Neste estádio de maturidade, a consistência dos grãos fica entre pastoso a farináceo/duro (linha de leite entre 1/3 e 2/3 do grão)."
+    }
+  },
+  "links": [
+    "/silagem-a-venda-sc/",
+    "/carga-de-silagem/"
+  ],
+  "produto": "/silagem-de-milho/",
+  "cta": {
+    "titulo": "{T} toneladas em {LOCAL}, R$ {PT} a tonelada",
+    "texto": "Diga a sua cidade e quantas toneladas precisa. Confirmamos o estoque na hora.",
+    "mensagem": "Olá! Li no site sobre a matéria seca da silagem de milho e quero a tonelada a R$ {PT}. Sou de ___ e preciso de cerca de ___ toneladas."
+  }
+}

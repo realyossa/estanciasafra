@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gera o site da Safra em ../site a partir de fatos.json. Uso: python3 site-src/build.py"""
 from decimal import Decimal, ROUND_HALF_UP
-import json, re, shutil, sys, hashlib
+import json, re, shutil, sys, hashlib, unicodedata, datetime
 from pathlib import Path
 from urllib.parse import quote
 from html import escape, unescape
@@ -195,13 +195,18 @@ if DEVOLUCAO:
     NEGOCIO["hasMerchantReturnPolicy"] = DEVOLUCAO
 
 
+ENTREGA_METODOS = ["https://schema.org/OnSitePickup", "http://purl.org/goodrelations/v1#DeliveryModeFreight"]   # retirada e frete: igual nas ofertas de produto e de carga
+PROD_SIL_REF = {"@type": "Product", "name": f"Silagem de milho a granel, carga de {MIN} toneladas", "url": f"{DOM}/silagem-de-milho/"}
+PROD_PRE_REF = {"@type": "Product", "name": "Pré-secado de azevém em bola", "url": f"{DOM}/pre-secado-de-azevem/"}   # o Google não resolve @id entre páginas: referência inline
+
+
 def oferta(preco, unit_code, unidade_txt, estoque=None):
     o = {"@type": "Offer", "price": preco, "priceCurrency": "BRL", "availability": "https://schema.org/InStock",
          "priceSpecification": {"@type": "UnitPriceSpecification", "price": preco, "priceCurrency": "BRL",
                                 "unitCode": unit_code, "unitText": unidade_txt},
-         "availableDeliveryMethod": "https://schema.org/OnSitePickup",
+         "availableDeliveryMethod": ENTREGA_METODOS,
          "availableAtOrFrom": {"@type": "Place", "name": NOME, "address": NEGOCIO["address"]},
-         "seller": {"@id": f"{DOM}/#estancia"}, "areaServed": NEGOCIO["areaServed"]}
+         "seller": {"@id": f"{DOM}/#estancia"}}
     if DEVOLUCAO:
         o["hasMerchantReturnPolicy"] = DEVOLUCAO   # inteiro, não só o @id: o validador do Google nem sempre resolve a referência
     if estoque:
@@ -220,8 +225,46 @@ VERIF = ((f'<meta name="google-site-verification" content="{V["google_meta"]}">\
          (f'<meta name="msvalidate.01" content="{V["bing"]}">\n' if V.get("bing") else ""))
 
 
+# ---------------------------------------------------------------- PÁGINAS POR DADOS: leitura dos registros (validação e montagem mais abaixo)
+# Cada guia novo é UM arquivo site-src/paginas/<slug>.json (arquivos com "_" na frente são moldes: validados, nunca publicados).
+PH = {"PT": PT, "PB": PB, "T": T, "KG": KG, "MIN": str(MIN), "CARGA": CARGA, "LOCAL": LOCAL, "NOME": NOME, "ALC": ALC, "EMAX": str(EMAX)}
+RE_SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+
+
+def subst(txt, erros, onde):
+    """Troca {PT}, {PB}... pelos fatos de fatos.json. Só os marcadores de PH; nada de str.format."""
+    def r(m):
+        if m.group(1) not in PH:
+            erros.append(f"{onde}: marcador {{{m.group(1)}}} desconhecido (valem {', '.join('{' + k + '}' for k in PH)})")
+            return m.group(0)
+        return PH[m.group(1)]
+    return re.sub(r"\{([A-Z_]+)\}", r, txt)
+
+
+PAG_DIR = SRC / "paginas"
+REGISTROS, ERROS_PAG = [], []
+for _f in (sorted(PAG_DIR.glob("*.json")) if PAG_DIR.is_dir() else []):
+    try:
+        _r = json.loads(_f.read_text(encoding="utf-8"))
+        if not isinstance(_r, dict):
+            raise ValueError("o registro precisa ser um objeto JSON")
+        _r["_arquivo"] = _f.name
+        REGISTROS.append(_r)
+    except (ValueError, OSError, RecursionError) as e:
+        ERROS_PAG.append(f"{_f.name}: JSON inválido ({e})")
+GUIAS_PUB = sorted((r["slug"], subst(r["title"], [], "")) for r in REGISTROS
+                   if r.get("publicar") is True and not r["_arquivo"].startswith("_") and isinstance(r.get("slug"), str) and RE_SLUG.fullmatch(r["slug"]) and isinstance(r.get("title"), str))
+GUIAS_RODAPE = ("<b>Guias</b><ul>" + "".join(f'<li><a href="/{sl}/">{escape(t)}</a></li>' for sl, t in GUIAS_PUB) + "</ul>") if GUIAS_PUB else ""
+GERADAS, TITULOS, TITULOS_H = set(), {}, {}   # caminhos, <title> e h1/h2/h3 de cada página escrita à mão (travas 1, 6 e 7)
+
+SEM_INDEXAR = {"/privacidade/"}   # páginas que o Google não precisa indexar: noindex,follow e fora do sitemap
+
+
 def pagina(caminho, title, desc, corpo, grafo, barra_msg, barra_txt, og="og.jpg", extra=None):
     url = f"{DOM}{caminho}"
+    GERADAS.add(caminho)
+    TITULOS[caminho] = title
+    TITULOS_H[caminho] = [unescape(re.sub(r"<[^>]+>", "", h)) for h in re.findall(r"<h[123][^>]*>(.*?)</h[123]>", corpo, re.S)]
     par = f" ({RAIO} km em linha reta)"
     if par in corpo:
         k = corpo.index(par) + len(par)
@@ -267,8 +310,9 @@ def pagina(caminho, title, desc, corpo, grafo, barra_msg, barra_txt, og="og.jpg"
             **({"primaryImageOfPage": {"@id": f"{url}#foto-{heroi}"}} if heroi in usadas else {}), **(extra or {})}] + objs
         if caminho != "/" and not any(g.get("@type") == "WebSite" for g in grafo):
             grafo = grafo + [{"@type": "WebSite", "@id": f"{DOM}/#site", "url": f"{DOM}/", "name": "Estância Safra"}]
-    robots = "noindex,follow" if erro else "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"
+    robots = "noindex,follow" if erro or caminho in SEM_INDEXAR else "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"
     ld = json.dumps({"@context": "https://schema.org", "@graph": grafo}, ensure_ascii=False, separators=(",", ":"))
+    ld = ld.replace("<", "\\u003c")   # texto de registro com </script> não pode fechar o bloco JSON-LD (continua JSON válido)
     html = f"""<!doctype html>
 <html lang="pt-BR" data-zap="{ZAP}">
 <head>
@@ -332,7 +376,7 @@ def pagina(caminho, title, desc, corpo, grafo, barra_msg, barra_txt, og="og.jpg"
 <li><a href="/contato/">Contato e pedido</a></li>
 <li><a href="/politica-de-venda/">Entrega, retirada e devolução</a></li>
 <li><a href="{F['perfil_google']}" rel="noopener">Ver a estância no Google</a></li>
-<li><a href="/privacidade/">Política de privacidade</a></li></ul></div>
+<li><a href="/privacidade/">Política de privacidade</a></li></ul>{GUIAS_RODAPE}</div>
 </div></footer>
 <div class="barra"><span>{barra_txt}</span>{wa(barra_msg, "barra-celular", "Chamar no WhatsApp", "bt claro pq")}</div>
 <script src="/assets/site.js?v={VER}" defer></script>
@@ -454,9 +498,9 @@ home = f"""
 {chamada("Precisa de volumoso perto de " + CID + "?", f'Entregamos em {N_ENT} municípios a até {EMAX} km de estrada, como Concórdia, Seara, Xanxerê e Chapecó. <a href="/regiao/" style="color:inherit">Ver as cidades</a>.', msg_home, "chamada-home")}
 """
 NEGOCIO_HOME = {**NEGOCIO, "knowsAbout": ["silagem de milho", "pré-secado de azevém", "volumoso para gado"],
-                "makesOffer": [{"@type": "Offer", "itemOffered": {"@id": f"{DOM}/silagem-de-milho/#produto"}, "price": S["preco_tonelada"], "priceCurrency": "BRL", "priceSpecification": SPEC_SIL},
-                               {"@type": "Offer", "itemOffered": {"@id": f"{DOM}/pre-secado-de-azevem/#produto"}, "price": P["preco_bola"], "priceCurrency": "BRL"}]}
-pagina("/", f"Silagem de milho à venda em {LOCAL} | Estância Safra",
+                "makesOffer": [{"@type": "Offer", "itemOffered": PROD_SIL_REF, "price": S["preco_tonelada"], "priceCurrency": "BRL", "priceSpecification": SPEC_SIL},
+                               {"@type": "Offer", "itemOffered": PROD_PRE_REF, "price": P["preco_bola"], "priceCurrency": "BRL"}]}
+pagina("/", f"Silagem de milho em {LOCAL} | Estância Safra",
        f"{T} t de silagem de milho a R$ {PT} a tonelada em carga fechada de {C1} a {C2} t e pré-secado a R$ {PB} a bola. Entrega até {EMAX} km de estrada.",
        home, [NEGOCIO_HOME, LD_HOME, {"@type": "WebSite", "@id": f"{DOM}/#site", "url": f"{DOM}/", "name": "Estância Safra",
                         "inLanguage": "pt-BR", "publisher": {"@id": f"{DOM}/#estancia"}}],
@@ -515,7 +559,6 @@ sil = f"""
 <tr><th scope="row">Armazenagem</th><td>Silos trincheira, cobertos com lona e sacos de peso</td></tr>
 <tr><th scope="row">Carga fechada</th><td><a href="/carga-de-silagem/">{CARGA} por caminhão: R$ {PC1} a R$ {PC2}</a>, sem frete</td></tr>
 <tr><th scope="row">Entrega</th><td>{ALC[0].upper() + ALC[1:]}, com frete orçado pelo WhatsApp. Ou retirada em {LOCAL}</td></tr>
-<tr><th scope="row">Análise bromatológica</th><td>Em andamento; o laudo será publicado nesta página</td></tr>
 </tbody></table></div>
 </div></section>
 
@@ -562,7 +605,7 @@ sil = f"""
 {FAQ_SIL}</div></section>
 {chamada(f"{T} toneladas disponíveis, R$ {PT} a tonelada", f"Retirada em {LOCAL}. Diga a quantidade e a sua cidade.", msg_sil, "chamada-silagem")}
 """
-prod_sil = {"@type": "Product", "@id": f"{DOM}/silagem-de-milho/#produto", "name": f"Silagem de milho a granel, carga de {MIN} toneladas",
+prod_sil = {"@type": "Product", "@id": f"{DOM}/silagem-de-milho/#produto", "name": PROD_SIL_REF["name"],
             "sku": f"SAFRA-SILAGEM-{MIN}T", "url": f"{DOM}/silagem-de-milho/",
             "description": f"Silagem de milho a granel da {NOME}, em {LOCAL}, carregada da face do silo trincheira. A carga mínima de {MIN} t custa R$ {br(PRECO_MIN)} (R$ {PT} a tonelada), sem frete; um caminhão leva de {CARGA}. {T} toneladas disponíveis, com retirada no local ou entrega {ALC}, frete orçado.",
             "category": "Volumoso para alimentação animal", "image": [f"{DOM}/fotos/silagem-face-detalhe.webp", f"{DOM}/fotos/silo-coberto-eucaliptos.webp"],
@@ -619,7 +662,6 @@ pre = f"""
 <tr><th scope="row">Peso de cada bola</th><td>Cerca de {KG} kg, podendo variar {P['variacao_kg']} kg para mais ou para menos ({KMIN} a {KMAX} kg)</td></tr>
 <tr><th scope="row">Preço por quilo</th><td>De R$ {PKG_MIN} (bola de {KMAX} kg) a R$ {PKG_MAX} (bola de {KMIN} kg)</td></tr>
 <tr><th scope="row">Entrega</th><td>{ALC[0].upper() + ALC[1:]}, com frete orçado pelo WhatsApp. Ou retirada em {LOCAL}</td></tr>
-<tr><th scope="row">Análise bromatológica</th><td>Em andamento; o laudo será publicado nesta página</td></tr>
 </tbody></table></div>
 </div></section>
 
@@ -650,14 +692,14 @@ pre = f"""
 {FAQ_PRE}</div></section>
 {chamada(f"Pré-secado de azevém, R$ {PB} a bola", f"Retirada em {LOCAL}. Diga quantas bolas e a sua cidade.", msg_pre, "chamada-presecado")}
 """
-prod_pre = {"@type": "Product", "@id": f"{DOM}/pre-secado-de-azevem/#produto", "name": "Pré-secado de azevém em bola",
+prod_pre = {"@type": "Product", "@id": f"{DOM}/pre-secado-de-azevem/#produto", "name": PROD_PRE_REF["name"],
             "sku": "SAFRA-PRESECADO-BOLA", "url": f"{DOM}/pre-secado-de-azevem/",
             "description": f"Pré-secado de azevém em bolas de cerca de {KG} kg ({KMIN} a {KMAX} kg), embaladas em filme, vendido por unidade pela {NOME}, em {LOCAL}.",
             "category": "Volumoso para alimentação animal", "image": [f"{DOM}/fotos/bolas-pre-secado.webp", f"{DOM}/fotos/bolas-video-capa.webp"],
             "brand": {"@type": "Brand", "name": MARCA},
             "weight": {"@type": "QuantitativeValue", "minValue": KMIN, "maxValue": KMAX, "unitCode": "KGM"},
             "offers": oferta(P["preco_bola"], "C62", "bola")}
-pagina("/pre-secado-de-azevem/", f"Pré-secado de azevém: R$ {PB} a bola de {KG} kg em {CID}",
+pagina("/pre-secado-de-azevem/", f"Pré-secado de azevém: R$ {PB} a bola em {LOCAL}",
        f"Pré-secado de azevém (silagem pré-secada) em bolas de ~{KG} kg a R$ {PB} cada em {LOCAL}. Entrega até {EMAX} km de estrada. Fotos, vídeo e preço/kg.",
        pre, [NEGOCIO, prod_pre, LD_PRE, migalha("Pré-secado de azevém", "/pre-secado-de-azevem/")],
        msg_pre, f"Pré-secado de azevém · R$ {PB} a bola", og="og-presecado.jpg")
@@ -873,7 +915,7 @@ pagina("/silagem-a-venda-sc/", "Silagem à venda em SC: preço com frete e como 
        f"Silagem de milho à venda em SC: {T} t a R$ {PT}/t a partir de {MIN} t em {LOCAL}. Some o frete, veja como avaliar a silagem e as cidades atendidas.",
        sc, [NEGOCIO, LD_SC, migalha("Silagem à venda em SC", "/silagem-a-venda-sc/")],
        msg_sc, f"Silagem em SC · R$ {PT} a tonelada", og="og-silagem.jpg",
-       extra={"datePublished": GUIAS_EM, "dateModified": max(GUIAS_EM, F["atualizado_em"]), "mainEntity": {"@id": f"{DOM}/silagem-de-milho/#produto"}, "citation": citacoes(FONTES_SC),
+       extra={"datePublished": GUIAS_EM, "dateModified": max(GUIAS_EM, F["atualizado_em"]), "mainEntity": PROD_SIL_REF, "citation": citacoes(FONTES_SC),
               "spatialCoverage": {"@type": "State", "name": "Santa Catarina"}})
 
 # ---------------------------------------------------------------- CARGA FECHADA DE SILAGEM (comprador de caminhão)
@@ -1029,13 +1071,13 @@ cg = f"""
 </div></section>
 {chamada(f"{N_CARGAS} cargas de {C2} t em {CID}", f"R$ {PC1} a R$ {PC2} por carga, sem frete. Diga quantas cargas e a sua cidade.", msg_cg, "chamada-carga")}
 """
-prod_ref = {"@id": f"{DOM}/silagem-de-milho/#produto"}
+prod_ref = PROD_SIL_REF
 oferta_cg = {"@type": "AggregateOffer", "@id": f"{DOM}/carga-de-silagem/#oferta", "name": f"Carga fechada de silagem de milho ({CARGA})",
              "description": f"Carga fechada de {CARGA} de silagem de milho a granel: R$ {PC1} a R$ {PC2} por carga, a R$ {PT} a tonelada, sem frete.",
              "itemOffered": prod_ref, "lowPrice": C1 * S["preco_tonelada"], "highPrice": C2 * S["preco_tonelada"], "priceCurrency": "BRL",
              "availability": "https://schema.org/InStock", "priceSpecification": SPEC_SIL,
              "inventoryLevel": {"@type": "QuantitativeValue", "value": S["toneladas"], "unitCode": "TNE"},
-             "availableDeliveryMethod": ["https://schema.org/OnSitePickup", "http://purl.org/goodrelations/v1#DeliveryModeFreight"], "seller": {"@id": f"{DOM}/#estancia"}, "areaServed": NEGOCIO["areaServed"],
+             "availableDeliveryMethod": ENTREGA_METODOS, "seller": {"@id": f"{DOM}/#estancia"},
              **({"hasMerchantReturnPolicy": DEVOLUCAO} if DEVOLUCAO else {})}
 pagina("/carga-de-silagem/", "Carga de silagem de milho: preço do caminhão fechado",
        f"Quanto custa uma carga de silagem de milho: {C1} a {C2} t por caminhão, R$ {PC1} a R$ {PC2} em {LOCAL}, sem frete. Entrega até {EMAX} km de estrada.",
@@ -1187,7 +1229,7 @@ pagina("/pre-secado-a-venda/", "Pré-secado à venda: preço da bola, peso e com
        f"Pré-secado à venda no Oeste de SC: bolas de ~{KG} kg a R$ {PB} em {LOCAL}. Peso da bola, preço por quilo e como avaliar antes de comprar.",
        pv, [NEGOCIO, LD_PV, migalha("Pré-secado à venda", "/pre-secado-a-venda/")],
        msg_pv, f"Pré-secado · R$ {PB} a bola", og="og-presecado.jpg",
-       extra={"datePublished": GUIAS_EM, "dateModified": max(GUIAS_EM, F["atualizado_em"]), "mainEntity": {"@id": f"{DOM}/pre-secado-de-azevem/#produto"}, "citation": citacoes(FONTES_PV)})
+       extra={"datePublished": GUIAS_EM, "dateModified": max(GUIAS_EM, F["atualizado_em"]), "mainEntity": PROD_PRE_REF, "citation": citacoes(FONTES_PV)})
 
 # ---------------------------------------------------------------- ENTREGA E REGIÃO (hub + páginas por município)
 # Dados em site-src/cidades.json: distâncias (sedes, OSRM/OpenStreetMap) e rebanho leiteiro (IBGE, PPM).
@@ -1313,7 +1355,7 @@ reg = f"""
 </div></section>
 {chamada("Sua cidade está no raio?", "Mande a cidade e a quantidade. Respondemos com o frete.", msg_reg, "chamada-regiao")}
 """
-pagina("/regiao/", f"Entrega de silagem até {EMAX} km de estrada de {CID} (SC)",
+pagina("/regiao/", f"Entrega de silagem até {EMAX} km de estrada de {CID}",
        f"Silagem de milho e pré-secado com entrega em {N_ENT} municípios de SC e RS a até {EMAX} km de estrada de {CID}: Concórdia, Seara, Xanxerê, Chapecó.",
        reg, [NEGOCIO, LD_REG, migalha("Entrega e região", "/regiao/")], msg_reg, f"Entrega até {EMAX} km de {CID}",
        extra={"citation": CIT_CID})
@@ -1365,8 +1407,8 @@ fot = f"""
 </div></div></section>
 {chamada(f"Silagem de milho a R$ {PT} a tonelada e pré-secado a R$ {PB} a bola", f"Retirada em {LOCAL} ou entrega {ALC}. Diga o produto, a quantidade e a sua cidade.", msg_home, "chamada-fotos")}
 """
-pagina("/fotos/", "Fotos de silo trincheira, silagem de milho e bolas de pré-secado",
-       f"{N_FOTOS} fotos reais de silos trincheira, silagem de milho e bolas de pré-secado de azevém na {NOME}, em {LOCAL}, feitas em novembro de 2026.",
+pagina("/fotos/", "Fotos de silo trincheira, silagem de milho e pré-secado",
+       f"{N_FOTOS} fotos de silos trincheira, silagem de milho e bolas de pré-secado de azevém na {NOME}, em {LOCAL}, em novembro de 2026.",
        fot, [NEGOCIO, migalha("Fotos", "/fotos/")], msg_home, f"Silagem R$ {PT}/t · pré-secado R$ {PB}/bola",
        extra={"@type": "ImageGallery", "datePublished": F["fotos_em"], "dateModified": max(F["fotos_em"], F["atualizado_em"])})
 
@@ -1456,11 +1498,14 @@ for i, z in enumerate(sorted(PAGS, key=lambda z: z["estrada_km"])):
                "areaServed": {"@type": "City", "name": f"{nm}, {z['uf']}",
                               "geo": {"@type": "GeoCoordinates", "latitude": z["lat"], "longitude": z["lon"]},
                               "containedInPlace": {"@type": "State", "name": ESTADO[z["uf"]]}},
-               "offers": [{"@type": "Offer", "itemOffered": {"@id": f"{DOM}/silagem-de-milho/#produto"}, "price": S["preco_tonelada"], "priceCurrency": "BRL", "priceSpecification": SPEC_SIL},
-                          {"@type": "Offer", "itemOffered": {"@id": f"{DOM}/pre-secado-de-azevem/#produto"}, "price": P["preco_bola"], "priceCurrency": "BRL"}]}
+               "offers": [{"@type": "Offer", "itemOffered": PROD_SIL_REF, "price": S["preco_tonelada"], "priceCurrency": "BRL", "priceSpecification": SPEC_SIL},
+                          {"@type": "Offer", "itemOffered": PROD_PRE_REF, "price": P["preco_bola"], "priceCurrency": "BRL"}]}
     titulo = f"Silagem de milho com entrega em {nu}"
+    dsc = f"Silagem de milho a R$ {PT}/t (8 t ou mais) e pré-secado a R$ {PB}/bola com entrega em {nu}, a cerca de {z['estrada_km']} km de {CID}. Frete no WhatsApp."
+    if len(dsc) > 160:
+        dsc = dsc.replace("a cerca de ", "a ")   # nomes longos de município: tira "cerca de" para caber nos 160 caracteres
     pagina(cam, titulo + (" | Estância Safra" if len(titulo) < 44 else ""),
-           f"Silagem de milho a R$ {PT}/t (8 t ou mais) e pré-secado a R$ {PB}/bola com entrega em {nu}, a cerca de {z['estrada_km']} km de {CID}. Frete orçado no WhatsApp.",
+           dsc,
            corpo, [NEGOCIO, servico, LD_C, migalha3(nm, cam)], msg, f"Entrega em {nm}", extra={"citation": CIT_CID})
 
 # ---------------------------------------------------------------- CONTATO
@@ -1596,7 +1641,7 @@ pol = f"""<section class="fim"><div class="wrap texto">
 <p style="margin-top:28px">{wa(msg_pol, "politica-venda", "Fazer o pedido no WhatsApp")}</p>
 </div></section>"""
 pagina("/politica-de-venda/", "Política de venda, entrega e devolução | Estância Safra",
-       f"Como comprar silagem de milho e pré-secado da {NOME}: preços sem frete, carga mínima de {MIN} t, entrega até {EMAX} km com frete orçado, retirada e devolução.",
+       f"Como comprar silagem de milho e pré-secado da {NOME}: preços sem frete, carga mínima de {MIN} t, entrega até {EMAX} km, retirada e devolução.",
        pol, [NEGOCIO, migalha("Política de venda", "/politica-de-venda/")], msg_pol, "Entrega, retirada e devolução",
        extra={"datePublished": VENDA_EM})
 
@@ -1605,6 +1650,273 @@ pagina("/404.html", "Página não encontrada | Estância Safra", "Esta página n
        f"""<section class="fim"><div class="wrap"><p class="rot">Erro 404</p><h1 class="h1-claro">Esta página não existe</h1>
 <p class="lead">O que está à venda continua aqui:</p>{tabela_oferta()}<p style="margin-top:24px"><a class="bt" href="/">Voltar ao início</a></p></div></section>""",
        [NEGOCIO], msg_home, "Silagem e pré-secado à venda")
+
+# ---------------------------------------------------------------- PÁGINAS POR DADOS (site-src/paginas/*.json)
+# Um guia novo é um registro JSON, sem Python. O build valida tudo e RECUSA registro ruim (como as travas de fotos).
+# Campos, travas e como criar: seção "Páginas por dados" do README.md.
+CAMPOS = {"slug": str, "intencao": str, "publicar": bool, "publicado_em": str, "title": str, "description": str, "h1": str, "sub": str,
+          "foto": str, "resposta": str, "secoes": list, "fontes": dict, "links": list, "produto": str, "cta": dict}
+PRODUTOS_REG = {"/silagem-de-milho/": PROD_SIL_REF, "/pre-secado-de-azevem/": PROD_PRE_REF}
+RESERVADOS = {"assets", "fotos", "entrega", "sitemap", "robots", "llms", "produtos", "404"}
+LACUNA = re.compile(r"incomplet|a preencher|em breve|não informado|em andamento|lorem|todo\b|xxx", re.I)
+TOKEN = re.compile(r'<a href="(/[a-z0-9\-/]*)">([^<>]*)</a>|\[([a-z0-9_]+)\]')
+CONTROLE = re.compile("[\x00-\x1f\x7f\u2028\u2029]")
+RE_PH = re.compile(r"\{[A-Z_]+\}")
+TIPO_TXT = {str: "texto não vazio", bool: "true ou false", list: "lista", dict: "objeto"}
+TIT_REG = {f"/{s_}/": t_ for s_, t_ in GUIAS_PUB}
+
+
+def norm(t):
+    t = unicodedata.normalize("NFKD", t.lower())
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", "".join(c for c in t if not unicodedata.combining(c))).split())
+
+
+def so_texto(t):
+    """Texto de leitura de um campo (sem marcadores de citação e sem as tags dos links internos)."""
+    return TOKEN.sub(lambda m: m.group(2) or "", t)
+
+
+def html_txt(txt, nums, ok, erros, onde):
+    """Texto do registro -> HTML. TUDO é escapado; só viram marcação o link interno <a href="/...">texto</a> (caminho que existe)
+    e a citação [id] (vira número com link para a fonte). Qualquer outro < ou & sai como texto."""
+    out, pos = [], 0
+    for m in TOKEN.finditer(txt):
+        out.append(escape(txt[pos:m.start()]))
+        if m.group(3):
+            if m.group(3) in nums:
+                out.append(f'<sup><a href="#fonte-{m.group(3)}">[{nums[m.group(3)]}]</a></sup>')
+            else:
+                erros.append(f"{onde}: citação [{m.group(3)}] sem fonte cadastrada em \"fontes\"")
+        else:
+            if m.group(1).startswith("//") or m.group(1) not in ok:
+                erros.append(f"{onde}: link interno {m.group(1)} não existe no site gerado")
+            out.append(f'<a href="{m.group(1)}">{escape(m.group(2))}</a>')
+        pos = m.end()
+    out.append(escape(txt[pos:]))
+    return "".join(out)
+
+
+def validar_registro(r, vistos):
+    """Devolve a lista de erros do registro (travas 1 a 7 e a de palavra de lacuna). Não escreve nada."""
+    arq, e = r["_arquivo"], []
+    err = lambda m: e.append(f"{arq}: {m}")
+    for k in r:
+        if k not in CAMPOS and k != "_arquivo" and not k.startswith("_"):
+            err(f"campo desconhecido \"{k}\" (erro de digitação?)")
+    for k, tipo in CAMPOS.items():
+        if k not in r:
+            err(f"falta o campo \"{k}\"")
+        elif not isinstance(r[k], tipo) or (tipo is str and not r[k].strip()):
+            err(f"o campo \"{k}\" precisa ser {TIPO_TXT[tipo]}")
+    if e:
+        return e   # sem os campos certos não dá para conferir o resto
+    # trava 1: slug e intenção
+    sl, it = r["slug"], r["intencao"]
+    if not RE_SLUG.fullmatch(sl) or len(sl) > 80:
+        err(f"slug \"{sl}\" inválido: só letras minúsculas sem acento, números e hífen (ex.: silo-trincheira)")
+    else:
+        if f"/{sl}/" in GERADAS or sl in RESERVADOS:
+            err(f"slug \"{sl}\" já é um caminho do site")
+        if not arq.startswith("_") and arq != sl + ".json":
+            err(f"o arquivo precisa se chamar {sl}.json")
+        if sl in vistos["slug"]:
+            err(f"slug \"{sl}\" repetido em {vistos['slug'][sl]}")
+        vistos["slug"].setdefault(sl, arq)
+    if not re.fullmatch(r"I\d{1,2}[a-z]?", it):
+        err(f"intencao \"{it}\" inválida: use o id do mapa de páginas (ex.: I8)")
+    else:
+        if it in vistos["intencao"]:
+            err(f"intencao {it} repetida em {vistos['intencao'][it]}: uma intenção, uma página")
+        vistos["intencao"].setdefault(it, arq)
+    try:
+        if not re.fullmatch(r"\d{4}-\d\d-\d\d", r["publicado_em"]):
+            raise ValueError
+        datetime.date.fromisoformat(r["publicado_em"])
+    except ValueError:
+        err("publicado_em precisa ser uma data AAAA-MM-DD")
+    # trava 5 (parte): foto e produto
+    if r["foto"] not in FOTOS:
+        err(f"foto \"{r['foto']}\" não está em FOTOS (catálogo do build.py)")
+    if r["produto"] not in PRODUTOS_REG:
+        err(f"produto precisa ser um de {', '.join(PRODUTOS_REG)}")
+    # fontes (trava 4)
+    fontes = r["fontes"]
+    for k, f in fontes.items():
+        if not re.fullmatch(r"[a-z0-9_]+", k):
+            err(f"id de fonte \"{k}\" inválido: minúsculas, números e _")
+        if not isinstance(f, dict) or set(f) != {"nome", "url", "ano", "trecho"}:
+            err(f"fonte \"{k}\" precisa ter exatamente nome, url, ano e trecho")
+            continue
+        if not (isinstance(f["url"], str) and len(f["url"]) <= 500 and re.fullmatch(r"https://[^\s\"'<>]+\.[^\s\"'<>]+", f["url"])):
+            err(f"fonte \"{k}\": url precisa começar com https://, ter até 500 caracteres e não ter espaço, aspas nem < >")
+        for c in ("nome", "trecho"):
+            if not isinstance(f[c], str) or len(f[c].strip()) < (3 if c == "nome" else 20):
+                err(f"fonte \"{k}\": {c} vazio ou curto demais (o trecho é a frase literal da fonte)")
+        if not re.fullmatch(r"(19|20)\d\d", str(f["ano"])):
+            err(f"fonte \"{k}\": ano precisa ter 4 dígitos")
+    # textos
+    sub = lambda t, onde: subst(t, e, f"{arq} ({onde})")
+    cta = r["cta"]
+    if set(cta) != {"titulo", "texto", "mensagem"} or not all(isinstance(v, str) and v.strip() for v in cta.values()):
+        err("cta precisa ter titulo, texto e mensagem (textos não vazios)")
+        cta = {"titulo": "", "texto": "", "mensagem": ""}
+    if not r["secoes"]:
+        err("secoes vazio: precisa de ao menos uma pergunta com resposta")
+    secs = []
+    for i, sc_ in enumerate(r["secoes"], 1):
+        if (not isinstance(sc_, dict) or set(sc_) != {"pergunta", "resposta", "fontes"} or not isinstance(sc_["pergunta"], str)
+                or not isinstance(sc_["resposta"], str) or not isinstance(sc_["fontes"], list) or not sc_["pergunta"].strip() or not sc_["resposta"].strip()):
+            err(f"secoes[{i}] precisa ter pergunta, resposta (textos) e fontes (lista de ids)")
+            continue
+        for fid in sc_["fontes"]:
+            if not isinstance(fid, str) or fid not in fontes:
+                err(f"secoes[{i}] cita a fonte \"{fid}\", que não está em \"fontes\"")
+        if all(isinstance(fid, str) and fid in fontes for fid in sc_["fontes"]):
+            secs.append(sc_)
+    todos = [r["title"], r["description"], r["h1"], r["sub"], r["resposta"], cta["titulo"], cta["texto"], cta["mensagem"]]
+    for sc_ in secs:
+        todos += [sc_["pergunta"], sc_["resposta"]]
+    for t in todos:
+        if CONTROLE.search(t):
+            err(f"texto com quebra de linha ou caractere de controle: \"{t[:50]!r}\"")
+        if LACUNA.search(t):
+            err(f"texto com palavra de lacuna (\"{LACUNA.search(t).group(0)}\"): sem dado, o bloco não entra: \"{t[:50]}\"")
+    # trava 2: tamanhos, depois de trocar os marcadores
+    ti, de, resp = sub(r["title"], "title"), sub(r["description"], "description"), sub(so_texto(r["resposta"]), "resposta")
+    if len(ti) > 60:
+        err(f"title com {len(ti)} caracteres (máximo 60): \"{ti}\"")
+    if not 70 <= len(de) <= 160:
+        err(f"description com {len(de)} caracteres (precisa de 70 a 160): \"{de}\"")
+    if not 40 <= len(resp.split()) <= 70:
+        err(f"resposta com {len(resp.split())} palavras (precisa de 40 a 70)")
+    # trava 3: número sem fonte e sem marcador de fato
+    usadas = set()
+    def num_sem_fonte(t, ids, onde):
+        usadas.update(ids)
+        usadas.update(m.group(3) for m in TOKEN.finditer(t) if m.group(3))
+        sem = RE_PH.sub("", so_texto(t))
+        trecho_num = re.search(r".{0,25}\d.{0,15}", sem)
+        if trecho_num and not ids and not any(m.group(3) for m in TOKEN.finditer(t)):
+            err(f"{onde} tem número (\"{trecho_num.group(0).strip()}\") sem fonte: cite uma fonte (fontes: [id] ou [id] no texto) ou use um marcador de fato como {{PT}}")
+    num_sem_fonte(r["resposta"], [], "resposta")
+    for i, sc_ in enumerate(secs, 1):
+        num_sem_fonte(sc_["resposta"], sc_["fontes"], f"secoes[{i}].resposta")
+    for k in fontes:
+        if k not in usadas:
+            err(f"fonte \"{k}\" cadastrada e nunca citada")
+    # trava 5: dado próprio da estância
+    if not any(RE_PH.search(t) for t in [r["resposta"], r["sub"], cta["texto"], cta["mensagem"]] + [s_["resposta"] for s_ in secs]):
+        err("sem dado próprio: use ao menos um marcador de fato ({PT}, {PB}, {T}, {KG}, {MIN}, {CARGA}, {LOCAL}, {ALC}, {EMAX}) no texto")
+    # trava 6: pergunta repetida
+    ja = {}
+    for cam, hs in TITULOS_H.items():
+        for h in hs:
+            ja.setdefault(norm(h), f"a página {cam}")
+    for t, onde in [(r["h1"], "h1")] + [(s_["pergunta"], "pergunta") for s_ in secs]:
+        n = norm(sub(t, onde))
+        if n in ja:
+            err(f"{onde} \"{t}\" repete um título ou pergunta de {ja[n]}: cada pergunta tem uma só página")
+        if n in vistos["perg"]:
+            err(f"{onde} \"{t}\" repete um título ou pergunta do registro {vistos['perg'][n]}")
+        vistos["perg"].setdefault(n, arq)
+    # trava 7 (links) é feita em registros_validos(), quando se sabe quais guias serão publicados
+    for l in r["links"]:
+        if not (isinstance(l, str) and re.fullmatch(r"/[a-z0-9\-/]*/", l) and not l.startswith("//")):
+            err(f"links: \"{l}\" não é um caminho interno (ex.: /regiao/)")
+    return e
+
+
+def montar_registro(r, ok, erros):
+    """HTML do guia (só dado do registro + fatos; tudo escapado). Devolve (corpo, grafo, extra, titulo_pagina, descricao)."""
+    arq, sl = r["_arquivo"], r["slug"]
+    sub = lambda t, onde: subst(t, erros, f"{arq} ({onde})")
+    nums = {k: i for i, k in enumerate(r["fontes"], 1)}
+    h = lambda t, onde: html_txt(sub(t, onde), nums, ok, erros, f"{arq} ({onde})")
+    ti, de = sub(r["title"], "title"), sub(r["description"], "description")
+    pre = r["produto"] == "/pre-secado-de-azevem/"
+    msg = sub(r["cta"]["mensagem"], "cta.mensagem")
+    selos = ((f'<div><b>R$ {PB}</b><span>a bola de cerca de {KG} kg</span></div>', f'<div><b>{EMAX} km</b><span>de estrada até onde entregamos</span></div>')
+             if pre else (f'<div><b>R$ {PT}</b><span>a tonelada, sem frete</span></div>', f'<div><b>{T} t</b><span>em estoque em {MESANO}</span></div>',
+                          f'<div><b>{EMAX} km</b><span>de estrada até onde entregamos</span></div>'))
+    secoes = "".join(f'<h2>{h(s_["pergunta"], "pergunta")}</h2><p>{h(s_["resposta"], "resposta")}</p>' +
+                     ("".join(f'<p class="nota">Fonte: <a href="#fonte-{k}">{escape(r["fontes"][k]["nome"])} ({escape(str(r["fontes"][k]["ano"]))})</a></p>' for k in s_["fontes"]))
+                     for s_ in r["secoes"])
+    rel = "".join(f'<li><a href="{l}">{escape(TITULOS.get(l) or TIT_REG.get(l, l))}</a></li>' for l in [r["produto"]] + [x for x in r["links"] if x != r["produto"]])
+    fontes_li = "".join(f'<li id="fonte-{k}"><a href="{escape(f["url"])}" rel="noopener">{escape(f["nome"])}, {escape(str(f["ano"]))}</a>: “{escape(f["trecho"])}”</li>'
+                        for k, f in r["fontes"].items())
+    corpo = f"""
+<div class="heroi"><div class="wrap">
+<div class="txt">
+<p class="migalha"><a href="/">Início</a> › {escape(ti)}</p>
+<p class="pill"><i></i><span>{T} t disponíveis · atualizado em {DATA_HTML}</span></p>
+<h1>{h(r["h1"], "h1")}</h1>
+<p class="sub">{h(r["sub"], "sub")}</p>
+<div class="selos">
+{"".join(selos)}
+</div>
+<div class="acoes">{wa(msg, "heroi-" + sl, "Pedir pelo WhatsApp", "bt claro")}</div>
+{PROVA}
+</div>
+{foto_heroi(r["foto"])}
+</div></div>
+
+<section><div class="wrap">
+<p class="rot">Resposta rápida</p>
+<p class="lead">{h(r["resposta"], "resposta")}</p>
+</div></section>
+
+<section><div class="wrap texto">
+{secoes}
+</div></section>
+
+<section><div class="wrap texto">
+<p class="rot">Continue</p>
+<h2>Para comprar e ver mais</h2>
+<ul>{rel}</ul>
+</div></section>
+
+<section><div class="wrap texto">
+<p class="rot">Como esta página foi feita</p>
+<h2>Fontes e método</h2>
+<p>Preço, estoque e fotos são da própria {NOME}, em {LOCAL}, e mudam nesta página quando mudam na estância. Os números técnicos vêm das publicações abaixo, com a frase literal de cada uma.</p>
+<ol class="fontes">{fontes_li}</ol><p class="nota">Fontes abertas e conferidas em <time datetime="{r["publicado_em"]}">{data_br(r["publicado_em"])}</time>. Preço e estoque são da própria estância, atualizados em {DATA_HTML}.</p>
+</div></section>
+{chamada(h(r["cta"]["titulo"], "cta.titulo"), h(r["cta"]["texto"], "cta.texto"), msg, "chamada-" + sl)}
+"""
+    ref = PRODUTOS_REG[r["produto"]]
+    extra = {"datePublished": r["publicado_em"], "dateModified": max(r["publicado_em"], F["atualizado_em"]), "mainEntity": ref,
+             "citation": [{"@type": "CreativeWork", "name": f'{f["nome"]}, {f["ano"]}', "url": f["url"]} for f in r["fontes"].values()]}
+    barra = f"Pré-secado de azevém · R$ {PB} a bola" if pre else f"Silagem de milho · R$ {PT} a tonelada"
+    return corpo, extra, ti, de, barra, "og-presecado.jpg" if pre else "og-silagem.jpg"
+
+
+# 1) valida todos os registros (inclusive os de molde e os com publicar=false)
+_vistos = {"slug": {}, "intencao": {}, "perg": {}}
+_erros = list(ERROS_PAG)
+for _r in REGISTROS:
+    _erros += validar_registro(_r, _vistos)
+_ok = (GERADAS - {"/404.html"}) | {f"/{s_}/" for s_, _ in GUIAS_PUB}
+# 2) trava 7: todo caminho citado em links (e em links dentro do texto) existe; depois monta
+_montados = []
+if not _erros:
+    for _r in REGISTROS:
+        for _l in _r["links"]:
+            if _l not in _ok:
+                _erros.append(f"{_r['_arquivo']}: links cita {_l}, que não existe no site gerado (nem é um guia publicado)")
+        _corpo = montar_registro(_r, _ok, _erros)   # monta todos, até os de molde, só para provar que o registro renderiza
+        _montados.append((_r, _corpo))
+if _erros:
+    sys.exit("ERRO NAS PÁGINAS POR DADOS (site-src/paginas):\n- " + "\n- ".join(_erros))
+GUIAS_URLS, GUIAS_LASTMOD, GUIAS_LLMS = [], {}, ""
+for _r, (_corpo, _extra, _ti, _de, _barra, _og) in _montados:
+    if _r["publicar"] is not True or _r["_arquivo"].startswith("_"):
+        continue   # publicar=false: validado e montado, mas não escrito em site/, nem no sitemap, nem no llms.txt
+    _cam = f"/{_r['slug']}/"
+    pagina(_cam, _ti, _de, _corpo, [NEGOCIO, migalha(_ti, _cam)], subst(_r["cta"]["mensagem"], [], ""), _barra, og=_og, extra=_extra)
+    GUIAS_URLS.append(_cam)
+    GUIAS_LASTMOD[_cam] = _r["publicado_em"]
+    _lim = lambda t: re.sub(r"[\[\]()<>]", "", " ".join(t.split()))   # uma linha só, sem colchete nem parêntese: não abre link nem título no llms.txt
+    GUIAS_LLMS += f"- [{_lim(_ti)}]({DOM}{_cam}): {_lim(_de)}\n"
 
 # ---------------------------------------------------------------- arquivos técnicos
 (OUT / "assets").mkdir(parents=True, exist_ok=True)
@@ -1623,13 +1935,16 @@ for f in (SRC / "fotos").iterdir():
     if not alvo.exists() or alvo.stat().st_size != f.stat().st_size:
         shutil.copyfile(f, alvo)
 
-urls = ["/", "/silagem-de-milho/", "/carga-de-silagem/", "/pre-secado-de-azevem/", "/silagem-a-venda-sc/", "/pre-secado-a-venda/", "/regiao/", "/fotos/"] + URLS_CID + ["/contato/", "/politica-de-venda/", "/privacidade/"]
+urls = ["/", "/silagem-de-milho/", "/carga-de-silagem/", "/pre-secado-de-azevem/", "/silagem-a-venda-sc/", "/pre-secado-a-venda/", "/regiao/", "/fotos/"] + URLS_CID + ["/contato/", "/politica-de-venda/"] + GUIAS_URLS
+assert not SEM_INDEXAR & set(urls), "página noindex no sitemap"
 
 
+# lastmod = data do conteúdo da URL, nunca anterior ao dateModified nem a uma mudança de preço visível na página:
+# as guias e a política de venda mostram preço, então valem max(data própria, F["atualizado_em"]); as demais caem em F["atualizado_em"].
 LASTMOD = {u: max(GUIAS_EM, F["atualizado_em"]) for u in ("/silagem-a-venda-sc/", "/pre-secado-a-venda/")}
 LASTMOD["/fotos/"] = max(F["fotos_em"], F["atualizado_em"])
-LASTMOD["/privacidade/"] = max(F["privacidade_em"], F["atualizado_em"])
 LASTMOD["/politica-de-venda/"] = max(VENDA_EM, F["atualizado_em"])
+LASTMOD.update(GUIAS_LASTMOD)                 # guias por dados: a data de publicação do registro
 
 
 def imgs_da(u):
@@ -1685,7 +2000,7 @@ QA_LLMS = [
 - [Contato]({DOM}/contato/): pedido pelo WhatsApp ou por telefone, {TEL_TXT}.
 - [Política de venda]({DOM}/politica-de-venda/): preços sem frete, carga mínima, entrega e frete orçado, retirada e devolução (não há troca nem devolução depois do carregamento).
 - [Política de privacidade]({DOM}/privacidade/): o que o site coleta (Google Analytics) e direitos pela LGPD.
-
+{GUIAS_LLMS}
 ## Entrega por município
 """ + "".join(f"- [Silagem e pré-secado com entrega em {nome_uf(z)}]({DOM}/entrega/{z['slug']}/): cerca de {z['estrada_km']} km de estrada de {CID}.\n" for z in sorted(PAGS, key=lambda z: z["estrada_km"])) + f"""
 Também há entrega em: {", ".join(nome_uf(z) for z in MUNS_E if not z.get("slug"))}.

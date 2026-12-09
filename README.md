@@ -27,3 +27,10 @@ Site gerado por `site-src/build.py` a partir de `site-src/fatos.json` (fonte ún
 - Cadastre em `FOTOS` no `build.py`: título, alt (50 a 125 caracteres, descrevendo o que se vê), legenda, tamanho, link e grupo.
 - O build recusa foto sem cadastro, alt fora do tamanho ou repetido, `<img>` sem alt e foto de galeria fora de `/fotos/`.
 - Não renomeie fotos já publicadas: as URLs estão no Google Imagens.
+
+## Páginas por dados
+- Um guia novo é UM arquivo `site-src/paginas/<slug>.json`, sem Python. Copie o molde `_modelo.json` (arquivos com `_` nunca são publicados), troque tudo e ponha `publicar: true`.
+- Campos: `slug`, `intencao`, `publicar`, `publicado_em`, `title`, `description`, `h1`, `sub`, `foto` (chave de `FOTOS`), `resposta`, `secoes` (`pergunta`, `resposta`, `fontes`), `fontes` (`nome`, `url`, `ano`, `trecho` literal), `links`, `produto`, `cta`.
+- Preço, estoque e distância entram só por marcador: `{PT}` `{PB}` `{T}` `{KG}` `{MIN}` `{CARGA}` `{LOCAL}` `{NOME}` `{ALC}` `{EMAX}`. Fonte no texto: `[id]`. Link interno: `<a href="/caminho/">texto</a>`; o resto do texto sai escapado.
+- O build recusa o registro (como nas fotos) se faltar campo, se `slug` ou `intencao` repetir ou colidir com página existente, se `title` passar de 60 ou `description` fugir de 70 a 160, se `resposta` não tiver 40 a 70 palavras, se houver número sem fonte nem marcador, se a fonte não tiver https, ano e trecho, se faltar dado próprio (marcador, foto e `produto`), se a pergunta já existir em outra página ou se um link interno não existir.
+- Publicado, o guia entra sozinho no sitemap (com `publicado_em`), no `llms.txt` e na lista "Guias" do rodapé. Com `publicar: false` o registro é validado e não vai para `site/`.
