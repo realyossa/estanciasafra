@@ -1,0 +1,70 @@
+{
+  "slug": "silo-trincheira",
+  "intencao": "I8",
+  "publicar": true,
+  "publicado_em": "2026-12-09",
+  "title": "Silo trincheira: o que é, tipos, medidas e quanto cabe",
+  "description": "Silo trincheira é o silo horizontal de seção trapezoidal. Veja os tipos, as medidas, quanto cabe e como receber uma carga de silagem em {LOCAL}.",
+  "h1": "Silo trincheira: o que é, tipos, medidas e como receber uma carga de silagem",
+  "sub": "O silo trincheira é o tipo mais comum para guardar silagem. A {NOME} enche os seus com silagem de milho e vende {T} toneladas a R$ {PT} a tonelada, em carga fechada de {CARGA}, com retirada em {LOCAL} ou entrega {ALC}.",
+  "foto": "silo-trincheira-lateral",
+  "resposta": "Silo trincheira, ou silo horizontal, é o silo de seção trapezoidal onde a silagem é compactada. É o tipo mais comum hoje, pelo custo de construção e pela facilidade de carregar, compactar e descarregar, segundo a Embrapa [f3]. A {NOME} guarda a silagem de milho em silos trincheira, em {LOCAL}, e vende {T} t a R$ {PT} a tonelada.",
+  "secoes": [
+    {
+      "pergunta": "Quais são os tipos de silo e qual é o melhor?",
+      "resposta": "Os tipos mais usados são o silo de superfície, o silo trincheira e os silos cilíndricos, de meia-encosta ou do tipo cisterna (poço) [f3]. Considerando custo, durabilidade e qualidade da silagem, a Embrapa diz que os silos trincheira revestidos em alvenaria ou cimento são os melhores [f2].",
+      "fontes": ["f3", "f2"]
+    },
+    {
+      "pergunta": "De que material se faz um silo trincheira?",
+      "resposta": "No silo trincheira revestido em alvenaria ou cimento, a parede lateral tem uma pequena declividade, de 12° até 30°, que facilita a compactação lateral [f2]. Na {NOME}, as paredes dos silos são de tijolo e de madeira, como mostram a foto desta página e a <a href=\"/fotos/\">galeria de fotos dos silos</a>.",
+      "fontes": ["f2"]
+    },
+    {
+      "pergunta": "Quais as medidas de um silo trincheira e quanto cabe de silagem?",
+      "resposta": "Não há medida única: o tamanho depende do tipo de silo, do número de animais e dos dias de uso, e a largura deve ser de pelo menos 1,5 vez a bitola do trator [f2] [acre]. A seção é um trapézio, de área (base maior + base menor) × altura ÷ 2, e o volume é essa área vezes o comprimento [f3]. Por metro cúbico, a Embrapa Gado de Leite conta cerca de 500 kg de silagem [f3]; a Embrapa Acre, até 650 kg, pelas condições mais favoráveis de compactação, e dá o exemplo de um silo de 20 m × 4 m × 1,5 m, que guarda até 78 t [acre].",
+      "fontes": ["f2", "acre", "f3"]
+    },
+    {
+      "pergunta": "Como receber uma carga de silagem no seu silo trincheira?",
+      "resposta": "Na {NOME}, a carga fechada é de {CARGA} por caminhão, carregada da face do silo e entregue {ALC}, com frete orçado pelo WhatsApp; a tonelada sai a R$ {PT} e há {T} t em estoque. Para saber quantas cargas enchem o seu silo, divida a capacidade em toneladas pela carga: o silo de 78 t do exemplo acima leva cerca de 8 a 10 cargas. Ao encher o silo, a Embrapa recomenda espalhar a forragem de cada carreta em camada de no máximo 20 cm antes de compactar [ct114]. Prazo de uso e cuidados na chegada: veja a <a href=\"/carga-de-silagem/\">carga fechada de silagem</a>.",
+      "fontes": ["ct114"]
+    }
+  ],
+  "fontes": {
+    "f3": {
+      "nome": "Embrapa Gado de Leite, Ageitec: Tipos de Silos",
+      "url": "https://www.embrapa.br/web/agencia-de-informacao-tecnologica/criacoes/gado_de_leite/producao/sistemas-de-producao/alimentacao/conservacao-de-forrageiras-e-pastagens/silagem/tipos-de-silos",
+      "ano": 2021,
+      "trecho": "Os tipos de silo mais comumente utilizados são: silo de superfície, silo tipo trincheira e silos cilíndricos que podem ser de meia-encosta ou cisterna (poço). [...] É o tipo mais comum hoje em dia por seu custo de construção e suas facilidades de carregamento, compactação e descarregamento. Sua seção é de forma trapezoidal cuja área é calculada pela fórmula: Área = (B + b) x h / 2, em que: B = base maior em metros; b = base menor em metros, e h = altura do silo em metros. [...] cada metro cúbico de um silo tipo trincheira comporta aproximadamente 500 kg de silagem."
+    },
+    "f2": {
+      "nome": "Embrapa, Produção e uso de silagem (Cardoso, Oliveira e Ferreira), em Milho: o produtor pergunta, a Embrapa responde",
+      "url": "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/950727/1/Producao-e-uso-de-silagem.pdf",
+      "ano": 2011,
+      "trecho": "Sem dúvida, considerando-se o custo, a durabilidade e a qualidade da silagem, os silos tipo trincheira, revestidos em alvenaria ou cimento, são os melhores. Possuem uma pequena declividade nas paredes laterais (12° até 30°), que facilitam a compactação lateral, e necessitam de largura de pelo menos 1,5 vez a bitola do trator, para assegurar compactação em todas as faixas."
+    },
+    "acre": {
+      "nome": "Embrapa Acre, Os Dez Passos da Ensilagem",
+      "url": "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1039523/1/25971.pdf",
+      "ano": 2015,
+      "trecho": "As dimensões dependem do tipo de silo, do número de animais a serem alimentados e do número de dias em suplementação. [...] Já em silos trincheira, devido às condições mais favoráveis de compactação, é possível armazenar até 650 kg/m³. Um silo trincheira de 20 m x 4 m x 1,5 m (comprimento, largura e altura) pode ser concluído em apenas 1 dia e é suficiente para armazenar até 78 t de silagem (densidade 650 kg/m³)"
+    },
+    "ct114": {
+      "nome": "Embrapa Gado de Leite, Comunicado Técnico 114: Tecnologia e custo da silagem de milho",
+      "url": "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1078472/1/CT114Tecnologiaecustosilagemdemilho.pdf",
+      "ano": 2017,
+      "trecho": "Após o descarregamento de cada carreta no silo é importante que a forragem seja espalhada em uma camada de, no máximo, 20 cm."
+    }
+  },
+  "links": [
+    "/carga-de-silagem/",
+    "/fotos/"
+  ],
+  "produto": "/silagem-de-milho/",
+  "cta": {
+    "titulo": "{T} toneladas em {LOCAL}, R$ {PT} a tonelada",
+    "texto": "Diga a sua cidade e quantas toneladas o seu silo comporta. Confirmamos o estoque na hora.",
+    "mensagem": "Olá! Li no site sobre silo trincheira e quero uma carga de silagem de milho a R$ {PT} a tonelada. Sou de ___ e o meu silo comporta cerca de ___ toneladas."
+  }
+}

@@ -48,6 +48,7 @@ KG = br(P["peso_bola_kg"])                  # 400
 KMIN, KMAX = P["peso_bola_kg"] - P["variacao_kg"], P["peso_bola_kg"] + P["variacao_kg"]
 PKG_MIN = br(P["preco_bola"] / KMAX, 2)     # 0,56
 PKG_MAX = br(P["preco_bola"] / KMIN, 2)     # 0,71
+PKG_MED = br(P["preco_bola"] / P["peso_bola_kg"], 2)   # 0,63: a bola de peso médio
 CIDADES = F["cidades_proximas"]
 CID_TXT = ", ".join(CIDADES[:-1]) + " e " + CIDADES[-1]
 CD = json.loads((SRC / "cidades.json").read_text(encoding="utf-8"))
@@ -500,32 +501,86 @@ home = f"""
 NEGOCIO_HOME = {**NEGOCIO, "knowsAbout": ["silagem de milho", "pré-secado de azevém", "volumoso para gado"],
                 "makesOffer": [{"@type": "Offer", "itemOffered": PROD_SIL_REF, "price": S["preco_tonelada"], "priceCurrency": "BRL", "priceSpecification": SPEC_SIL},
                                {"@type": "Offer", "itemOffered": PROD_PRE_REF, "price": P["preco_bola"], "priceCurrency": "BRL"}]}
-pagina("/", f"Silagem de milho em {LOCAL} | Estância Safra",
+pagina("/", f"Silagem de milho à venda em {CID} | Estância Safra",
        f"{T} t de silagem de milho a R$ {PT} a tonelada em carga fechada de {C1} a {C2} t e pré-secado a R$ {PB} a bola. Entrega até {EMAX} km de estrada.",
        home, [NEGOCIO_HOME, LD_HOME, {"@type": "WebSite", "@id": f"{DOM}/#site", "url": f"{DOM}/", "name": "Estância Safra",
                         "inLanguage": "pt-BR", "publisher": {"@id": f"{DOM}/#estancia"}}],
        msg_home, f"Silagem R$ {PT}/t · pré-secado R$ {PB}/bola")
 
+# ---------------------------------------------------------------- FONTES TÉCNICAS (guias de compra)
+# Cada fonte foi aberta e conferida (trecho literal) na data de fatos.json → guias_em.
+FONTES = {
+    "ct74": ("Embrapa Gado de Leite, Comunicado Técnico 74 (2014)",
+             "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/991566/1/COT74PersioProducaodeSilagemdeMilhoparaSuplementacaodoRebanhoLeiteiro.pdf"),
+    "folder": ("Embrapa Gado de Leite, folder sobre silagem de capim-elefante",
+               "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1081024/1/FolderPersiocapimelefante.pdf"),
+    "pab": ("Pesquisa Agropecuária Brasileira (Embrapa), v. 53, n. 9, 2018: reensilagem de silagem de milho",
+            "https://apct.sede.embrapa.br/index.php/pab/article/download/25922/14290"),
+    "unoesc": ("Unoesc (SC), resumo do SIEPE sobre exposição da silagem de milho ao ar",
+               "https://periodicos.unoesc.edu.br/siepe/article/download/15006/7931/49198"),
+    "cepa": ("Agrolink, 31 de janeiro de 2025, com dados do Boletim Agropecuário da Epagri/Cepa",
+             "https://www.agrolink.com.br/noticias/santa-catarina-avanca-na-colheita-do-milho-para-silagem_498939.html"),
+    "ufms": ("UFMS/Famez, revisão sobre feno e pré-secados para ruminantes (2019)",
+             "https://famez.ufms.br/files/2019/12/PRODU%C3%87%C3%83O-CARACTERISTICAS-QUALITATIVAS-E-UTILIZA%C3%87%C3%83O-DE-FENO-E-PR%C3%89-SECADOS-PARA-RUMINANTES.pdf"),
+    "uepg": ("João Ricardo Alves Pereira (UEPG), Canal do Leite, 19 de junho de 2019",
+             "https://canaldoleite.com/colunas/joao-ricardo-alves-pereira/comercializacao-de-silagem-pre-secada-em-fardos/"),
+    "semina": ("Semina: Ciências Agrárias (UEL), v. 43, n. 4, 2022: camadas de filme no pré-secado",
+               "https://ojs.uel.br/revistas/uel/index.php/semagrarias/article/download/45052/32040/236584"),
+    "uky": ("University of Kentucky Cooperative Extension, AGR-283, revisado em maio de 2025",
+            "https://publications.mgcafe.uky.edu/sites/publications.ca.uky.edu/files/AGR283.pdf"),
+    "uky_q": ("University of Kentucky, Forage Extension: armazenagem de bolas",
+              "https://forages.mgcafe.uky.edu/baleageq11"),
+    "teagasc": ("Teagasc (Irlanda), Bale Handling: Avoid Damage",
+                "https://teagasc.ie/wp-content/uploads/2025/05/BaleHandling.pdf"),
+    "aces": ("Alabama Cooperative Extension System, Kim Mullenix, 2018",
+             "https://www.aces.edu/blog/topics/beef/strategies-for-using-baleage-in-beef-cattle-operations/"),
+    "acre": ("Embrapa Acre, Os Dez Passos da Ensilagem (2015)",
+             "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1039523/1/25971.pdf"),
+    "instal": ("Embrapa Amazônia Oriental, Instalações zootécnicas visando a produção de silagem (2004)",
+               "https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/900615/1/Instalacoeszootecnicas.pdf"),
+    "ct114": ("Embrapa Gado de Leite, Comunicado Técnico 114: Tecnologia e custo da silagem de milho (2017)",
+              "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1078472/1/CT114Tecnologiaecustosilagemdemilho.pdf"),
+    "azevem": ("Epagri e Embrapa Pecuária Sul, Baldissera e outros (2018)",
+               "https://www.alice.cnptia.embrapa.br/alice/handle/doc/1100511"),
+    "circ112": ("Embrapa Milho e Sorgo, Circular Técnica 112: qualidade da silagem de milho em função do teor de matéria seca (2008)",
+                "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/491771/1/Circ112.pdf"),
+    "plantio": ("Revista Plantio Direto, edição 171, Fontaneli e outros (2019): silagem de cereais de inverno, na base Alice da Embrapa",
+                "https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1113841/1/ID447312019v29n171p36PlantioDireto.pdf"),
+}
+GUIAS_EM = F.get("guias_em", F["atualizado_em"])
+FONTES_ONDA1_EM = "2026-12-09"   # dia em que as fontes das páginas melhoradas na onda 1 foram abertas e conferidas
+
+
+def fonte(k, rotulo=None):
+    nome, url = FONTES[k]
+    return f'<a href="{url}" rel="noopener">{rotulo or nome}</a>'
+
+
+def lista_fontes(chaves, em=None):
+    em = em or GUIAS_EM
+    itens = "".join(f"<li>{fonte(k)}</li>" for k in chaves)
+    return (f'<ol class="fontes">{itens}</ol><p class="nota">Fontes abertas e conferidas em '
+            f'<time datetime="{em}">{data_br(em)}</time>. Preço e estoque são da própria estância, '
+            f'atualizados em {DATA_HTML}.</p>')
+
+
+def citacoes(chaves):
+    return [{"@type": "CreativeWork", "name": FONTES[k][0], "url": FONTES[k][1]} for k in chaves]
+
+
 # ---------------------------------------------------------------- SILAGEM
 msg_sil = "Olá! Vi no site a silagem de milho a R$ %s a tonelada. Ainda tem disponível? Preciso de cerca de ___ toneladas." % PT
+FONTES_SM = ["acre", "instal", "circ112"]
 FAQ_SIL, LD_SIL = faq([
     (f"Qual o preço da silagem de milho hoje?",
-     f"Em {DATA}, a {NOME} vende silagem de milho a R$ {PT} a tonelada para pedidos a partir de {MIN} t (a carga fechada de um caminhão, de {CARGA}) e a R$ {PTM} abaixo disso, sob consulta. Sem frete. O preço desta página muda junto com o da estância."),
-    (f"Quanto custa a tonelada de silagem de milho em Santa Catarina?",
-     f"Na {NOME}, em {LOCAL}, a tonelada de silagem de milho custa R$ {PT} em {MESANO}, ou R$ {PKG} por quilo, para pedidos a partir de {MIN} t e retirada no local; abaixo de {MIN} t, R$ {PTM}, sob consulta. Este é o preço desta propriedade, não uma média do estado: o valor muda de região para região e de safra para safra."),
-    (f"Vale a pena comprar silagem de longe?",
-     f"Depende do frete. Silagem é um produto pesado e úmido, então o transporte pesa no custo final por quilo. Na {NOME}, a entrega vai {ALC} de {LOCAL}, e compensa mais em carga fechada de {CARGA}, porque o frete se divide por mais toneladas. Mais longe que {EMAX} km de estrada, peça o frete antes e some ao preço da tonelada."),
-    (f"Vocês entregam a silagem?",
-     f"Sim, {ALC} de {LOCAL}, com frete orçado pelo WhatsApp conforme a distância e as toneladas. {REGRA_ENTREGA} Quem tem caminhão pode retirar direto no silo."),
+     f"Em {DATA}, a {NOME} vende silagem de milho a R$ {PT} a tonelada (R$ {PKG} o quilo) para pedidos a partir de {MIN} t (a carga fechada de um caminhão, de {CARGA}) e a R$ {PTM} abaixo disso, sob consulta de disponibilidade. Sem frete. O preço desta página muda junto com o da estância. "
+     f"Para somar o frete até a sua propriedade, veja <a href=\"/silagem-a-venda-sc/#frete\">silagem à venda em SC</a>; para pedir por caminhão, a <a href=\"/carga-de-silagem/\">carga fechada</a>."),
     (f"A silagem tem análise bromatológica?",
      f"{BROMA}"),
     ("Quanto de silagem de milho uma vaca come por dia?",
      "Para planejar o silo, a Embrapa usa 30 kg de silagem por vaca por dia (<a href=\"https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1039523/1/25971.pdf\" rel=\"noopener\">Embrapa Acre, 2015</a>). "
      "Outra publicação da Embrapa fala em 25 a 35 kg por animal adulto por dia, conforme a raça e a produção, e de 10 a 30 kg por cabeça conforme a categoria, menos para bezerros e novilhas e mais para vacas em lactação "
      "(<a href=\"https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/900615/1/Instalacoeszootecnicas.pdf\" rel=\"noopener\">Embrapa Amazônia Oriental, 2004</a>). O número da sua dieta é o do seu técnico."),
-    (f"Posso comprar menos de {MIN} toneladas?",
-     f"Pode, sob consulta. Abaixo de {MIN} t a tonelada sai a R$ {PTM}, e o pedido depende de disponibilidade: pergunte pelo WhatsApp antes. "
-     f"A partir de {MIN} t, a carga fechada de um caminhão, vale o preço de R$ {PT} a tonelada."),
     (f"Também vendem pré-secado?",
      f"Sim. A {NOME} vende <a href=\"/pre-secado-de-azevem/\">pré-secado de azevém em bolas de cerca de {KG} kg</a>, a R$ {PB} a bola."),
 ])
@@ -534,10 +589,10 @@ sil = f"""
 <div class="txt">
 <p class="migalha"><a href="/">Início</a> › Silagem de milho</p>
 <p class="pill"><i></i><span>{T} t disponíveis · atualizado em {DATA_HTML}</span></p>
-<h1>Silagem de milho em {LOCAL}: R$ {PT} a tonelada</h1>
-<p class="sub">A {NOME} tem {T} toneladas de silagem de milho disponíveis em {MESANO}. Venda a granel, por tonelada ou em carga fechada de {CARGA} (R$ {PC1} a R$ {PC2}), com retirada na estância ou entrega {ALC}, frete orçado.</p>
+<h1>Preço da silagem de milho em {LOCAL}: R$ {PT} a tonelada</h1>
+<p class="sub">O preço da silagem de milho é R$ {PT} a tonelada na {NOME}, em {LOCAL}: R$ {PKG} o quilo, a partir de {MIN} t e sem frete. São {T} toneladas disponíveis em {MESANO}, vendidas a granel, por tonelada ou em carga fechada de {CARGA} (R$ {PC1} a R$ {PC2}), com retirada na estância ou entrega {ALC}, frete orçado.</p>
 <div class="selos">
-<div><b>R$ {PT}</b><span>por tonelada, a partir de {MIN} t</span></div>
+<div><b>R$ {PT}</b><span>a tonelada (R$ {PKG} o quilo), a partir de {MIN} t</span></div>
 <div><b>R$ {br(PRECO_MIN)}</b><span>a carga mínima de {MIN} t</span></div>
 <div><b>{T} t</b><span>em estoque</span></div>
 </div>
@@ -546,6 +601,12 @@ sil = f"""
 </div>
 {foto_heroi("silagem-face-detalhe")}
 </div></div>
+
+<section><div class="wrap texto">
+<p class="rot">O que é</p>
+<h2>O que é silagem de milho?</h2>
+<p>Silagem de milho é o milho colhido verde e conservado úmido, por fermentação, no silo, mantendo o valor nutritivo da planta ({fonte("acre", "Embrapa Acre, 2015")}). O milho é a forragem mais tradicional para isso, por reunir condições ideais para uma boa silagem, como 30% a 35% de matéria seca na hora de ensilar ({fonte("circ112", "Embrapa Milho e Sorgo, 2008")}).</p>
+</div></section>
 
 <section><div class="wrap">
 <p class="rot">Resumo da oferta</p>
@@ -588,7 +649,7 @@ sil = f"""
 <div class="midia">
 <div>{img("silo-lona-araucaria")}</div>
 <div><p>A silagem de milho da {NOME} fica em silos trincheira, com paredes de tijolo e de madeira, cobertos com lona e fileiras de sacos de peso por cima e nas bordas. As fotos mostram os silos como estavam em novembro de 2026.</p>
-<p>Na retirada, o carregamento é feito direto da face do silo para o seu caminhão. Vale combinar o transporte para que a silagem chegue e seja usada ou reensilada o quanto antes: silagem exposta ao ar perde qualidade. Veja <a href="/silagem-a-venda-sc/#frete">quanto a silagem custa entregue na sua propriedade</a> e por quanto tempo ela aguenta fora do silo.</p></div>
+<p>Na retirada, o carregamento é feito direto da face do silo para o seu caminhão. Vale combinar o transporte para que a silagem chegue e seja usada ou reensilada o quanto antes: silagem exposta ao ar perde qualidade. Veja <a href="/silagem-a-venda-sc/#frete">quanto a silagem custa entregue na sua propriedade</a> e por quanto tempo ela aguenta fora do silo. Quer saber mais sobre o silo? Veja o que é um <a href="/silo-trincheira/">silo trincheira</a>, os tipos e as medidas.</p></div>
 </div>
 <p class="nota" style="margin-top:20px"><a href="/fotos/#silos">Ver todas as fotos dos silos trincheira</a></p>
 <div class="galeria" style="margin-top:12px">
@@ -603,6 +664,13 @@ sil = f"""
 <p class="rot">Perguntas frequentes</p>
 <h2>Dúvidas de quem compra silagem de milho</h2>
 {FAQ_SIL}</div></section>
+
+<section><div class="wrap texto">
+<p class="rot">Como esta página foi feita</p>
+<h2>Fontes e método</h2>
+<p>Preço, estoque, forma de venda e fotos são da própria {NOME}, em {LOCAL}, e mudam nesta página quando mudam na estância. A definição de silagem, o teor de matéria seca no ponto de ensilar e os números de consumo por vaca vêm das publicações abaixo. O consumo é referência de planejamento: a dieta do seu rebanho é a que o seu técnico indicar.</p>
+{lista_fontes(FONTES_SM, FONTES_ONDA1_EM)}
+</div></section>
 {chamada(f"{T} toneladas disponíveis, R$ {PT} a tonelada", f"Retirada em {LOCAL}. Diga a quantidade e a sua cidade.", msg_sil, "chamada-silagem")}
 """
 prod_sil = {"@type": "Product", "@id": f"{DOM}/silagem-de-milho/#produto", "name": PROD_SIL_REF["name"],
@@ -612,24 +680,20 @@ prod_sil = {"@type": "Product", "@id": f"{DOM}/silagem-de-milho/#produto", "name
             "brand": {"@type": "Brand", "name": MARCA},
             "offers": {**oferta(PRECO_MIN, "TNE", "tonelada", S["toneladas"]), "name": f"Carga de {MIN} t de silagem de milho",
                        "priceSpecification": SPEC_SIL_UN}}
-pagina("/silagem-de-milho/", f"Silagem de milho a R$ {PT} a tonelada em {LOCAL}",
-       f"{T} t de silagem de milho a R$ {PT} a tonelada a partir de {MIN} t (carga fechada) em {LOCAL}. Entrega até {EMAX} km de estrada. Calcule quanto precisa.",
+pagina("/silagem-de-milho/", f"Preço da silagem de milho: R$ {PT}/t em {LOCAL}",
+       f"Preço da silagem de milho: R$ {PT} a tonelada (R$ {PKG} o quilo) a partir de {MIN} t, com {T} t em {LOCAL}. Entrega até {EMAX} km de estrada.",
        sil, [NEGOCIO, prod_sil, LD_SIL, migalha("Silagem de milho", "/silagem-de-milho/")],
-       msg_sil, f"Silagem de milho · R$ {PT} a tonelada", og="og-silagem.jpg")
+       msg_sil, f"Silagem de milho · R$ {PT} a tonelada", og="og-silagem.jpg", extra={"citation": citacoes(FONTES_SM)})
 
 # ---------------------------------------------------------------- PRÉ-SECADO
 msg_pre = "Olá! Vi no site o pré-secado de azevém a R$ %s a bola. Ainda tem? Preciso de ___ bolas." % PB
+FONTES_AZ = ["plantio"]
 FAQ_PRE, LD_PRE = faq([
     (f"Quanto custa uma bola de pré-secado de azevém?",
-     f"Na {NOME}, em {LOCAL}, a bola de pré-secado de azevém custa R$ {PB} em {MESANO}. Cada bola pesa cerca de {KG} kg, entre {KMIN} e {KMAX} kg, o que dá de R$ {PKG_MIN} a R$ {PKG_MAX} por quilo."),
-    (f"Quanto pesa uma bola de pré-secado?",
-     f"As bolas da {NOME} pesam cerca de {KG} kg cada, com variação de {P['variacao_kg']} kg para mais ou para menos. O peso muda de bola para bola porque depende da umidade e da compactação do capim."),
-    (f"Pré-secado é a mesma coisa que feno ou que bola de silagem?",
-     f"Não é feno. O feno é o capim seco até poder ser guardado sem embalagem; o pré-secado é enfardado mais úmido e embalado em filme, onde fermenta sem ar. \"Bola de silagem\" e \"silagem pré-secada\" são outros nomes que os produtores dão ao mesmo produto que a {NOME} vende: pré-secado de azevém em bolas de cerca de {KG} kg."),
-    (f"Posso comprar poucas bolas?",
-     f"Sim, a venda é por unidade. Diga pelo WhatsApp quantas bolas você quer e combinamos a retirada."),
-    (f"Vocês entregam?",
-     f"Sim, {ALC} de {LOCAL}. O frete é orçado pelo WhatsApp conforme a distância e o número de bolas. Também dá para retirar na estância."),
+     f"Na {NOME}, em {LOCAL}, a bola de pré-secado de azevém custa R$ {PB} em {MESANO}, vendida por unidade. Cada bola pesa cerca de {KG} kg, entre {KMIN} e {KMAX} kg, o que dá de R$ {PKG_MIN} a R$ {PKG_MAX} por quilo. "
+     f"Para comparar com a bola de outro vendedor, veja <a href=\"/pre-secado-a-venda/#comparar-bolas\">como comparar o preço das bolas por quilo</a>."),
+    (f"O pré-secado de azevém é entregue em Santa Catarina?",
+     f"Sim, {ALC} de {LOCAL}, no Oeste catarinense. O frete é orçado pelo WhatsApp conforme a distância e o número de bolas. Também dá para retirar na estância."),
     (f"Tem análise bromatológica do pré-secado?",
      f"{BROMA}"),
 ])
@@ -639,7 +703,7 @@ pre = f"""
 <p class="migalha"><a href="/">Início</a> › Pré-secado de azevém</p>
 <p class="pill"><i></i><span>Disponível hoje · atualizado em {DATA_HTML}</span></p>
 <h1>Pré-secado de azevém em bolas de {KG} kg: R$ {PB} a bola</h1>
-<p class="sub">Também chamado de silagem pré-secada ou bola de silagem. Bolas embaladas em filme, à venda na {NOME}, em {LOCAL}. Cada bola pesa entre {KMIN} e {KMAX} kg. Retirada na estância ou entrega {ALC}, com frete orçado.</p>
+<p class="sub">Pré-secado de azevém, também chamado de silagem pré-secada ou bola de silagem, em bolas embaladas em filme, à venda na {NOME}, em {LOCAL}: cada bola pesa entre {KMIN} e {KMAX} kg e custa R$ {PB}. Retirada na estância ou entrega {ALC}, com frete orçado.</p>
 <div class="selos">
 <div><b>R$ {PB}</b><span>por bola</span></div>
 <div><b>~{KG} kg</b><span>cada bola ({KMIN} a {KMAX} kg)</span></div>
@@ -650,6 +714,13 @@ pre = f"""
 </div>
 {foto_heroi("bolas-pre-secado")}
 </div></div>
+
+<section><div class="wrap texto">
+<p class="rot">O que é</p>
+<h2>O que é pré-secado de azevém?</h2>
+<p>Pré-secado, ou silagem de baixa umidade, é a forragem murchada no campo e enfardada em bolas que, diferente do feno, vão revestidas com filme plástico para evitar a entrada de umidade e as trocas de gases ({fonte("plantio", "Plantio Direto, 2019")}). Entre as silagens, a de baixa umidade, ou pré-secado, é a melhor em conservação do alimento, segundo a mesma publicação.</p>
+<p>O pré-secado de azevém da {NOME} sai de {LOCAL}, no Oeste de Santa Catarina, e é entregue {ALC}, com frete orçado pelo WhatsApp, ou retirado na estância.</p>
+</div></section>
 
 <section><div class="wrap">
 <p class="rot">Resumo da oferta</p>
@@ -690,6 +761,13 @@ pre = f"""
 <p class="rot">Perguntas frequentes</p>
 <h2>Dúvidas de quem compra pré-secado</h2>
 {FAQ_PRE}</div></section>
+
+<section><div class="wrap texto">
+<p class="rot">Como esta página foi feita</p>
+<h2>Fontes e método</h2>
+<p>Preço, peso das bolas, forma de venda, vídeo e fotos são da própria {NOME}, em {LOCAL}, e mudam nesta página quando mudam na estância. O peso é uma faixa ({KMIN} a {KMAX} kg) porque cada bola sai com umidade e compactação diferentes. A definição de pré-secado e a comparação de conservação vêm da publicação abaixo.</p>
+{lista_fontes(FONTES_AZ, FONTES_ONDA1_EM)}
+</div></section>
 {chamada(f"Pré-secado de azevém, R$ {PB} a bola", f"Retirada em {LOCAL}. Diga quantas bolas e a sua cidade.", msg_pre, "chamada-presecado")}
 """
 prod_pre = {"@type": "Product", "@id": f"{DOM}/pre-secado-de-azevem/#produto", "name": PROD_PRE_REF["name"],
@@ -702,62 +780,7 @@ prod_pre = {"@type": "Product", "@id": f"{DOM}/pre-secado-de-azevem/#produto", "
 pagina("/pre-secado-de-azevem/", f"Pré-secado de azevém: R$ {PB} a bola em {LOCAL}",
        f"Pré-secado de azevém (silagem pré-secada) em bolas de ~{KG} kg a R$ {PB} cada em {LOCAL}. Entrega até {EMAX} km de estrada. Fotos, vídeo e preço/kg.",
        pre, [NEGOCIO, prod_pre, LD_PRE, migalha("Pré-secado de azevém", "/pre-secado-de-azevem/")],
-       msg_pre, f"Pré-secado de azevém · R$ {PB} a bola", og="og-presecado.jpg")
-
-# ---------------------------------------------------------------- FONTES TÉCNICAS (guias de compra)
-# Cada fonte foi aberta e conferida (trecho literal) na data de fatos.json → guias_em.
-FONTES = {
-    "ct74": ("Embrapa Gado de Leite, Comunicado Técnico 74 (2014)",
-             "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/991566/1/COT74PersioProducaodeSilagemdeMilhoparaSuplementacaodoRebanhoLeiteiro.pdf"),
-    "folder": ("Embrapa Gado de Leite, folder sobre silagem de capim-elefante",
-               "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1081024/1/FolderPersiocapimelefante.pdf"),
-    "pab": ("Pesquisa Agropecuária Brasileira (Embrapa), v. 53, n. 9, 2018: reensilagem de silagem de milho",
-            "https://apct.sede.embrapa.br/index.php/pab/article/download/25922/14290"),
-    "unoesc": ("Unoesc (SC), resumo do SIEPE sobre exposição da silagem de milho ao ar",
-               "https://periodicos.unoesc.edu.br/siepe/article/download/15006/7931/49198"),
-    "cepa": ("Agrolink, 31 de janeiro de 2025, com dados do Boletim Agropecuário da Epagri/Cepa",
-             "https://www.agrolink.com.br/noticias/santa-catarina-avanca-na-colheita-do-milho-para-silagem_498939.html"),
-    "ufms": ("UFMS/Famez, revisão sobre feno e pré-secados para ruminantes (2019)",
-             "https://famez.ufms.br/files/2019/12/PRODU%C3%87%C3%83O-CARACTERISTICAS-QUALITATIVAS-E-UTILIZA%C3%87%C3%83O-DE-FENO-E-PR%C3%89-SECADOS-PARA-RUMINANTES.pdf"),
-    "uepg": ("João Ricardo Alves Pereira (UEPG), Canal do Leite, 19 de junho de 2019",
-             "https://canaldoleite.com/colunas/joao-ricardo-alves-pereira/comercializacao-de-silagem-pre-secada-em-fardos/"),
-    "semina": ("Semina: Ciências Agrárias (UEL), v. 43, n. 4, 2022: camadas de filme no pré-secado",
-               "https://ojs.uel.br/revistas/uel/index.php/semagrarias/article/download/45052/32040/236584"),
-    "uky": ("University of Kentucky Cooperative Extension, AGR-283, revisado em maio de 2025",
-            "https://publications.mgcafe.uky.edu/sites/publications.ca.uky.edu/files/AGR283.pdf"),
-    "uky_q": ("University of Kentucky, Forage Extension: armazenagem de bolas",
-              "https://forages.mgcafe.uky.edu/baleageq11"),
-    "teagasc": ("Teagasc (Irlanda), Bale Handling: Avoid Damage",
-                "https://teagasc.ie/wp-content/uploads/2025/05/BaleHandling.pdf"),
-    "aces": ("Alabama Cooperative Extension System, Kim Mullenix, 2018",
-             "https://www.aces.edu/blog/topics/beef/strategies-for-using-baleage-in-beef-cattle-operations/"),
-    "acre": ("Embrapa Acre, Os Dez Passos da Ensilagem (2015)",
-             "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1039523/1/25971.pdf"),
-    "instal": ("Embrapa Amazônia Oriental, Instalações zootécnicas visando a produção de silagem (2004)",
-               "https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/900615/1/Instalacoeszootecnicas.pdf"),
-    "ct114": ("Embrapa Gado de Leite, Comunicado Técnico 114: Tecnologia e custo da silagem de milho (2017)",
-              "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1078472/1/CT114Tecnologiaecustosilagemdemilho.pdf"),
-    "azevem": ("Epagri e Embrapa Pecuária Sul, Baldissera e outros (2018)",
-               "https://www.alice.cnptia.embrapa.br/alice/handle/doc/1100511"),
-}
-GUIAS_EM = F.get("guias_em", F["atualizado_em"])
-
-
-def fonte(k, rotulo=None):
-    nome, url = FONTES[k]
-    return f'<a href="{url}" rel="noopener">{rotulo or nome}</a>'
-
-
-def lista_fontes(chaves):
-    itens = "".join(f"<li>{fonte(k)}</li>" for k in chaves)
-    return (f'<ol class="fontes">{itens}</ol><p class="nota">Fontes abertas e conferidas em '
-            f'<time datetime="{GUIAS_EM}">{data_br(GUIAS_EM)}</time>. Preço e estoque são da própria estância, '
-            f'atualizados em {DATA_HTML}.</p>')
-
-
-def citacoes(chaves):
-    return [{"@type": "CreativeWork", "name": FONTES[k][0], "url": FONTES[k][1]} for k in chaves]
-
+       msg_pre, f"Pré-secado de azevém · R$ {PB} a bola", og="og-presecado.jpg", extra={"citation": citacoes(FONTES_AZ)})
 
 # ---------------------------------------------------------------- SILAGEM À VENDA EM SC
 FRETE_T, FRETE_RS = C2, 1200                      # exemplo da calculadora de frete (não é preço de frete da estância)
@@ -776,7 +799,7 @@ FAQ_SC, LD_SC = faq([
      f"Na {NOME}: {PRECO_REGRA}; um caminhão leva {CARGA}; entrega {ALC}; laudo em andamento; carregamento direto da face do silo trincheira."),
     ("Silagem ensacada ou a granel: qual sai mais barata?",
      f"Compare sempre por tonelada. Para converter o saco, divida o preço pelo peso do saco e multiplique por mil: um saco de 25 kg a R$ 15 (exemplo) sai a R$ 600 a tonelada. "
-     f"A {NOME} vende a granel, por tonelada, a R$ {PT}, carregada da face do silo no caminhão do comprador."),
+     f"A {NOME} vende a granel, por tonelada, a R$ {PT} (R$ {PKG} o quilo), carregada da face do silo no caminhão do comprador."),
     ("Vocês vendem silagem em bola?",
      f"A silagem de milho da {NOME} é vendida a granel, por tonelada. Em bolas, vendemos o <a href=\"/pre-secado-a-venda/\">pré-secado de azevém, a R$ {PB} a bola de cerca de {KG} kg</a>, "
      f"que muitos produtores chamam de bola de silagem."),
@@ -785,6 +808,8 @@ FAQ_SC, LD_SC = faq([
      f"reduziu o valor nutritivo e aumentou as perdas de matéria seca. Combine a retirada para compactar e cobrir no mesmo dia."),
     ("Vocês entregam a silagem em SC?",
      f"Sim, {ALC} de {LOCAL}. O frete é orçado pelo WhatsApp conforme a distância e a carga. Mais longe que isso, a retirada é no silo com o seu freteiro; use a calculadora desta página para somar o frete ao preço."),
+    ("Vale a pena comprar silagem de longe?",
+     f"Depende do frete. Silagem é um produto pesado e úmido, então o transporte pesa no custo final por quilo. Na {NOME}, a entrega vai {ALC} de {LOCAL}, e compensa mais em carga fechada de {CARGA}, porque o frete se divide por mais toneladas. Mais longe que {EMAX} km de estrada, peça o frete antes e some ao preço da tonelada."),
 ])
 sc = f"""
 <div class="heroi"><div class="wrap">
@@ -792,7 +817,7 @@ sc = f"""
 <p class="migalha"><a href="/">Início</a> › Silagem à venda em SC</p>
 <p class="pill"><i></i><span>{T} t disponíveis · atualizado em {DATA_HTML}</span></p>
 <h1>Silagem à venda em SC: onde comprar, quanto custa com frete e como avaliar</h1>
-<p class="sub">A {NOME} vende silagem de milho a granel, por tonelada, em {LOCAL}. Em {MESANO} são {T} toneladas a R$ {PT} a tonelada a partir de {MIN} t, com retirada no silo ou entrega {ALC}, em cidades como {CIDADES[0]}, {CIDADES[1]} e {CIDADES[2]}.</p>
+<p class="sub">Silagem à venda em SC: a {NOME}, em {LOCAL}, no Oeste catarinense, vende {T} toneladas de silagem de milho a granel a R$ {PT} a tonelada (R$ {PKG} o quilo), a partir de {MIN} t e sem frete, em {MESANO}. A retirada é no silo; a entrega vai {ALC}, em cidades como {CIDADES[0]}, {CIDADES[1]} e {CIDADES[2]}, com frete orçado pelo WhatsApp.</p>
 <div class="selos">
 <div><b>R$ {PT}</b><span>a tonelada, sem frete</span></div>
 <div><b>{T} t</b><span>em estoque em {MESANO}</span></div>
@@ -963,15 +988,15 @@ FAQ_CG, LD_CG = faq([
     ("Quanto tempo uma carga de silagem aguenta depois de descarregada?",
      f"Pouco: um estudo da Unoesc (SC) concluiu que não é aconselhável fornecer silagem de milho depois de 48 horas de exposição ao ar, "
      f"e reensilar depois de 36 horas reduziu o valor nutritivo, segundo a Pesquisa Agropecuária Brasileira (2018). Quem não consome a carga em dois dias deve reensilar no mesmo dia."),
-    ("A silagem tem análise bromatológica?", BROMA),
+    ("A carga de silagem vem com análise bromatológica?", BROMA),
 ])
 cg = f"""
 <div class="heroi"><div class="wrap">
 <div class="txt">
 <p class="migalha"><a href="/">Início</a> › Carga fechada de silagem</p>
 <p class="pill"><i></i><span>{N_CARGAS} cargas de {C2} t em estoque · atualizado em {DATA_HTML}</span></p>
-<h1>Carga de silagem de milho: quanto custa o caminhão fechado</h1>
-<p class="sub">Na {NOME}, a carga fechada de {CARGA} de silagem de milho custa de R$ {PC1} a R$ {PC2} (R$ {PT} a tonelada), sem frete. Ela é carregada da face do silo no caminhão, com entrega {ALC} ou retirada em {LOCAL}.</p>
+<h1>Carga de silagem de milho a granel: quanto custa o caminhão fechado</h1>
+<p class="sub">Na {NOME}, a carga fechada de {CARGA} de silagem de milho a granel custa de R$ {PC1} a R$ {PC2} (R$ {PT} a tonelada), sem frete. Ela é carregada da face do silo direto no caminhão, com entrega {ALC} ou retirada em {LOCAL}.</p>
 <div class="selos">
 <div><b>R$ {PC1} a {PC2}</b><span>por carga de {CARGA}</span></div>
 <div><b>{N_CARGAS} cargas</b><span>de {C2} t no estoque de {T} t</span></div>
@@ -1079,8 +1104,8 @@ oferta_cg = {"@type": "AggregateOffer", "@id": f"{DOM}/carga-de-silagem/#oferta"
              "inventoryLevel": {"@type": "QuantitativeValue", "value": S["toneladas"], "unitCode": "TNE"},
              "availableDeliveryMethod": ENTREGA_METODOS, "seller": {"@id": f"{DOM}/#estancia"},
              **({"hasMerchantReturnPolicy": DEVOLUCAO} if DEVOLUCAO else {})}
-pagina("/carga-de-silagem/", "Carga de silagem de milho: preço do caminhão fechado",
-       f"Quanto custa uma carga de silagem de milho: {C1} a {C2} t por caminhão, R$ {PC1} a R$ {PC2} em {LOCAL}, sem frete. Entrega até {EMAX} km de estrada.",
+pagina("/carga-de-silagem/", "Carga de silagem de milho a granel: preço do caminhão",
+       f"Quanto custa uma carga de silagem de milho a granel: {C1} a {C2} t por caminhão, R$ {PC1} a R$ {PC2} em {LOCAL}, sem frete. Entrega até {EMAX} km de estrada.",
        cg, [NEGOCIO, oferta_cg, LD_CG, migalha("Carga fechada de silagem", "/carga-de-silagem/")],
        msg_cg, f"Carga de {CARGA} · R$ {PC1} a {PC2}", og="og-silagem.jpg",
        extra={"datePublished": CARGA_EM, "dateModified": max(CARGA_EM, F["atualizado_em"]), "mainEntity": {"@id": f"{DOM}/carga-de-silagem/#oferta"},
@@ -1090,9 +1115,9 @@ pagina("/carga-de-silagem/", "Carga de silagem de milho: preço do caminhão fec
 msg_pv = "Olá! Vi no site o pré-secado à venda a R$ %s a bola. Sou de ___ e quero ___ bolas." % PB
 FONTES_PV = ["uepg", "uky", "aces", "teagasc", "uky_q", "semina", "ufms", "ct74", "azevem"]
 FAQ_PV, LD_PV = faq([
-    ("Quanto custa uma bola de pré-secado?",
-     f"Na {NOME}, em {LOCAL}, a bola de pré-secado de azevém custa R$ {PB} em {MESANO}. Cada bola pesa cerca de {KG} kg (de {KMIN} a {KMAX} kg), "
-     f"o que dá de R$ {PKG_MIN} a R$ {PKG_MAX} por quilo, sem frete. Para comparar com outra oferta, divida o preço pelo peso da bola."),
+    ("Quanto custa o quilo do pré-secado?",
+     f"A bola de R$ {PB} e cerca de {KG} kg sai a R$ {PKG_MED} o quilo, sem frete: de R$ {PKG_MIN} na bola de {KMAX} kg a R$ {PKG_MAX} na de {KMIN} kg. Para comparar com outra oferta, divida o preço pelo peso da bola. "
+     f"O preço da bola de azevém da estância está na página do <a href=\"/pre-secado-de-azevem/\">pré-secado de azevém</a>."),
     ("Quanto pesa uma bola de pré-secado?",
      f"Bolas de pré-secado costumam ter de 400 a 600 kg, segundo o professor João Ricardo Alves Pereira, da UEPG. As da {NOME} pesam cerca de {KG} kg, "
      f"com variação de {P['variacao_kg']} kg para mais ou para menos, porque o peso depende da umidade e da compactação de cada bola."),
@@ -1117,7 +1142,7 @@ pv = f"""
 <p class="migalha"><a href="/">Início</a> › Pré-secado à venda</p>
 <p class="pill"><i></i><span>Disponível hoje · atualizado em {DATA_HTML}</span></p>
 <h1>Pré-secado à venda: quanto custa, quanto pesa e como comparar bolas</h1>
-<p class="sub">Pré-secado de azevém (também chamado de bola de silagem ou silagem pré-secada) em bolas embaladas em filme, de {KMIN} a {KMAX} kg. R$ {PB} a bola, ou de R$ {PKG_MIN} a R$ {PKG_MAX} o quilo, com retirada na {NOME}.</p>
+<p class="sub">Pré-secado à venda na {NOME}, em {LOCAL}: a bola custa R$ {PB} e pesa cerca de {KG} kg (de {KMIN} a {KMAX} kg), ou R$ {PKG_MED} o quilo (R$ {PB} ÷ {KG} kg) e de R$ {PKG_MIN} a R$ {PKG_MAX} conforme o peso. É pré-secado de azevém, também chamado de bola de silagem ou silagem pré-secada, em bolas embaladas em filme, com retirada na estância ou entrega {ALC}, frete orçado.</p>
 <div class="selos">
 <div><b>R$ {PB}</b><span>por bola, sem frete</span></div>
 <div><b>{KMIN} a {KMAX} kg</b><span>peso de cada bola</span></div>
@@ -1999,7 +2024,6 @@ QA_LLMS = [
 - [Entrega e região]({DOM}/regiao/): os municípios atendidos {ALC}, com distância, tempo de estrada, rebanho leiteiro (IBGE) e quais são sob consulta.
 - [Contato]({DOM}/contato/): pedido pelo WhatsApp ou por telefone, {TEL_TXT}.
 - [Política de venda]({DOM}/politica-de-venda/): preços sem frete, carga mínima, entrega e frete orçado, retirada e devolução (não há troca nem devolução depois do carregamento).
-- [Política de privacidade]({DOM}/privacidade/): o que o site coleta (Google Analytics) e direitos pela LGPD.
 {GUIAS_LLMS}
 ## Entrega por município
 """ + "".join(f"- [Silagem e pré-secado com entrega em {nome_uf(z)}]({DOM}/entrega/{z['slug']}/): cerca de {z['estrada_km']} km de estrada de {CID}.\n" for z in sorted(PAGS, key=lambda z: z["estrada_km"])) + f"""
