@@ -298,7 +298,9 @@ def pagina(caminho, title, desc, corpo, grafo, barra_msg, barra_txt, og="og.jpg"
             if f["legenda"]:
                 o["description"] = f["legenda"]
             o.update({"width": f["w"], "height": f["h"], "encodingFormat": "image/webp", "creditText": f"{NOME} ({MARCA})",
-                      "creator": {"@id": f"{DOM}/#estancia"}, "copyrightNotice": f"© {NOME} ({MARCA})",
+                      "creator": {"@type": "Organization", "name": f"{NOME} ({MARCA})", "url": f"{DOM}/"},
+                      "copyrightNotice": f"© {NOME} ({MARCA})",
+                      "license": f"{DOM}/fotos/#uso-das-fotos", "acquireLicensePage": f"{DOM}/contato/",
                       "contentLocation": {"@type": "Place", "name": f"{CID}, Santa Catarina, Brasil"}})
             if nm == heroi:
                 o["representativeOfPage"] = True
@@ -1430,6 +1432,12 @@ fot = f"""
 <div class="fotos">
 {chr(10).join(fig_galeria(n) for n in FOTOS_GALERIA["presecado"])}
 </div></div></section>
+
+<section id="uso-das-fotos"><div class="wrap">
+<p class="rot">Uso das fotos</p>
+<h2>Posso usar estas fotos?</h2>
+<p>As fotos desta página são reais, foram feitas na {NOME} em novembro de 2026 e pertencem à estância. Para usar uma foto em reportagem, site ou material impresso, peça autorização pelo WhatsApp, na <a href="/contato/">página de contato</a>, e cite o crédito "{NOME} ({MARCA})".</p>
+</div></section>
 {chamada(f"Silagem de milho a R$ {PT} a tonelada e pré-secado a R$ {PB} a bola", f"Retirada em {LOCAL} ou entrega {ALC}. Diga o produto, a quantidade e a sua cidade.", msg_home, "chamada-fotos")}
 """
 pagina("/fotos/", "Fotos de silo trincheira, silagem de milho e pré-secado",
