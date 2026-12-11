@@ -17,10 +17,8 @@ Site gerado por `site-src/build.py` a partir de `site-src/fatos.json` (fonte ún
   A silagem entra pelo preço da carga mínima (8 t = R$ 4.000, com preço por 1.000 kg), porque o Google pede o preço da quantidade mínima.
   Política de devolução (sem devolução) e entrega em `/politica-de-venda/`; categoria do Google 543545 (Ração para gado bovino).
 
-## Depois do primeiro push (uma vez só)
-- Search Console: verificada (meta tag + GA) e `sitemap.xml` enviado.
-- Bing Webmaster: verificado (`BingSiteAuth.xml`) e `sitemap.xml` enviado.
-- GA4: em Administrador › Eventos, marcar `generate_lead` como evento principal quando ele aparecer.
+## Pendente no GA4
+- Em Administrador › Eventos, marcar `generate_lead` como evento principal quando ele aparecer.
 
 ## Fotos
 - Para acrescentar uma foto: ponha o `.webp` (e as versões `-360`/`-540`) em `site-src/fotos`.

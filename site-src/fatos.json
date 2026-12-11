@@ -30,6 +30,7 @@
   ],
   "silagem": {
     "toneladas": 1400,
+    "conferido_em": "2026-12-10",
     "preco_tonelada": 500,
     "preco_tonelada_menor": 550,
     "carga_minima_t": 8,
