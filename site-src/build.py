@@ -197,8 +197,10 @@ if DEVOLUCAO:
 
 
 ENTREGA_METODOS = ["https://schema.org/OnSitePickup", "http://purl.org/goodrelations/v1#DeliveryModeFreight"]   # retirada e frete: igual nas ofertas de produto e de carga
-PROD_SIL_REF = {"@type": "Product", "name": f"Silagem de milho a granel, carga de {MIN} toneladas", "url": f"{DOM}/silagem-de-milho/"}
-PROD_PRE_REF = {"@type": "Product", "name": "Pré-secado de azevém em bola", "url": f"{DOM}/pre-secado-de-azevem/"}   # o Google não resolve @id entre páginas: referência inline
+# Referência ao produto em outras páginas: SEM "@type": "Product". Um Product sem offers conta como entidade inválida
+# no relatório "Snippets do produto" (6 itens em 11/12/2026); o Product completo, com oferta, só existe na página dele.
+PROD_SIL_REF = {"@id": f"{DOM}/silagem-de-milho/#produto", "name": f"Silagem de milho a granel, carga de {MIN} toneladas", "url": f"{DOM}/silagem-de-milho/"}
+PROD_PRE_REF = {"@id": f"{DOM}/pre-secado-de-azevem/#produto", "name": "Pré-secado de azevém em bola", "url": f"{DOM}/pre-secado-de-azevem/"}
 
 
 def oferta(preco, unit_code, unidade_txt, estoque=None):
@@ -623,6 +625,7 @@ sil = f"""
 <tr><th scope="row">Carga fechada</th><td><a href="/carga-de-silagem/">{CARGA} por caminhão: R$ {PC1} a R$ {PC2}</a>, sem frete</td></tr>
 <tr><th scope="row">Entrega</th><td>{ALC[0].upper() + ALC[1:]}, com frete orçado pelo WhatsApp. Ou retirada em {LOCAL}</td></tr>
 </tbody></table></div>
+<p class="nota">Vale mais plantar ou comprar? Compare com o custo de produzir: <a href="/comprar-ou-plantar-silagem/">comprar ou plantar silagem de milho, custo por tonelada</a>.</p>
 </div></section>
 
 <section id="calculadora"><div class="wrap">
@@ -748,7 +751,7 @@ pre = f"""
 <p>O pré-secado é o azevém cortado, deixado murchar no campo e depois enfardado e embalado em filme, que veda a entrada de ar. Por ser vendido em bolas fechadas, é prático de transportar e de usar aos poucos: a bola só começa a perder qualidade depois de aberta ou se o filme for furado.</p>
 <p>Recebeu outra oferta de bola? <a href="/pre-secado-a-venda/#comparar-bolas">Compare o pré-secado à venda pelo preço por quilo</a>.</p>
 <p>{wa(msg_pre, "video-presecado", "Perguntar pelo estoque")}</p>
-<p class="nota"><a href="/fotos/#pre-secado">Ver as fotos das bolas de pré-secado</a></p></div>
+<p class="nota"><a href="/video-pre-secado/">Ver o vídeo das bolas em página própria</a> · <a href="/fotos/#pre-secado">Ver as fotos das bolas de pré-secado</a></p></div>
 </div></div></section>
 
 <section id="comparar"><div class="wrap">
@@ -1131,7 +1134,7 @@ FAQ_PV, LD_PV = faq([
      f"A {NOME} vende pré-secado de azevém em bolas; a silagem de milho é vendida <a href=\"/silagem-a-venda-sc/\">a granel, por tonelada</a>."),
     ("Pré-secado é feno?",
      "Não. O feno é desidratado até cerca de 10% a 15% de umidade e guardado sem embalagem. O pré-secado é enfardado bem mais úmido, entre 40% e 60% de matéria seca, "
-     "e fermenta dentro do filme, sem ar."),
+     f"e fermenta dentro do filme, sem ar. Comparação completa: <a href=\"/pre-secado-ou-feno/\">pré-secado ou feno</a>."),
     ("Quanto tempo uma bola de pré-secado dura depois de aberta?",
      "A extensão rural do Alabama (EUA) recomenda oferecer a bola aberta de modo que os animais a consumam em 1 a 2 dias, e a da University of Kentucky fala em menos de dois dias quando a fermentação não foi a ideal. "
      "Não encontramos recomendação brasileira com prazo diferente."),
@@ -1201,14 +1204,7 @@ pv = f"""
 <p class="rot">Pré-secado, feno ou silagem</p>
 <h2>Qual a diferença entre pré-secado, feno e silagem de milho?</h2>
 <p class="lead">A diferença principal é a água. O feno é seco até 10% a 15% de umidade ({fonte("ufms", "UFMS, 2019")}); o pré-secado é enfardado com 40% a 60% de matéria seca ({fonte("uky", "University of Kentucky, 2025")}); a silagem de milho é cortada com 30% a 35% de matéria seca ({fonte("ct74", "Embrapa, 2014")}).</p>
-<div class="rolagem"><table>
-<caption>Feno, pré-secado e silagem de milho comparados. Fontes: UFMS (2019), University of Kentucky (2025) e Embrapa Gado de Leite (2014).</caption>
-<thead><tr><th scope="col">Volumoso</th><th scope="col">Água ou matéria seca de referência</th><th scope="col">Como é guardado</th><th scope="col">Na {NOME}</th></tr></thead>
-<tbody>
-<tr><th scope="row">Feno</th><td>10% a 15% de umidade</td><td>Seco, sem embalagem vedada</td><td>Fora do nosso catálogo</td></tr>
-<tr><th scope="row">Pré-secado (bola de silagem)</th><td>40% a 60% de matéria seca</td><td>Bola embalada em filme, fermenta sem ar</td><td><a href="/pre-secado-de-azevem/">Azevém, R$ {PB} a bola</a></td></tr>
-<tr><th scope="row">Silagem de milho</th><td>30% a 35% de matéria seca no corte</td><td>Silo trincheira, compactada e coberta com lona</td><td><a href="/silagem-a-venda-sc/">R$ {PT} a tonelada</a></td></tr>
-</tbody></table></div>
+<p>Umidade, vantagens, desvantagens, qual usar para vacas e bezerros e como comparar o preço pelo quilo de matéria seca: veja <a href="/pre-secado-ou-feno/">pré-secado ou feno: qual a diferença e qual escolher</a>. Na {NOME}: <a href="/pre-secado-de-azevem/">pré-secado de azevém a R$ {PB} a bola</a> e <a href="/silagem-a-venda-sc/">silagem de milho a R$ {PT} a tonelada</a>.</p>
 <p class="nota">O azevém-anual é a principal forrageira de inverno do Sul do Brasil, segundo a Epagri e a Embrapa Pecuária Sul ({fonte("azevem", "Baldissera e outros, 2018")}).</p>
 </div></section>
 
@@ -1428,7 +1424,7 @@ fot = f"""
 <section id="pre-secado"><div class="wrap">
 <p class="rot">Pré-secado</p>
 <h2>Bolas de pré-secado de azevém</h2>
-<p class="lead">O pré-secado de azevém é vendido por bola, a R$ {PB} cada. <a href="/pre-secado-de-azevem/">Veja o preço, o peso e o vídeo das bolas de pré-secado</a>.</p>
+<p class="lead">O pré-secado de azevém é vendido por bola, a R$ {PB} cada. <a href="/pre-secado-de-azevem/">Veja o preço e o peso das bolas de pré-secado</a> e o <a href="/video-pre-secado/">vídeo das bolas gravado na estância</a>.</p>
 <div class="fotos">
 {chr(10).join(fig_galeria(n) for n in FOTOS_GALERIA["presecado"])}
 </div></div></section>
@@ -1444,6 +1440,37 @@ pagina("/fotos/", "Fotos de silo trincheira, silagem de milho e pré-secado",
        f"{N_FOTOS} fotos de silos trincheira, silagem de milho e bolas de pré-secado de azevém na {NOME}, em {LOCAL}, em novembro de 2026.",
        fot, [NEGOCIO, migalha("Fotos", "/fotos/")], msg_home, f"Silagem R$ {PT}/t · pré-secado R$ {PB}/bola",
        extra={"@type": "ImageGallery", "datePublished": F["fotos_em"], "dateModified": max(F["fotos_em"], F["atualizado_em"])})
+
+# ---------------------------------------------------------------- PÁGINA DO VÍDEO (página de exibição)
+# O Search Console não indexava o vídeo ("O vídeo não está em uma página de exibição", 1 vídeo em 17/12/2026):
+# em /pre-secado-de-azevem/ ele é parte da página. Aqui o vídeo é o conteúdo principal, no topo, com VideoObject.
+VIDEO_EM = "2026-11-16"   # primeira publicação do arquivo (commit 60aefd5)
+VIDEO_SEG = 20            # duração do bolas-pre-secado.mp4 (20,3 s)
+VIDEO_URL = "/video-pre-secado/"
+VIDEO_TIT = "Vídeo das bolas de pré-secado de azevém na estância"
+VIDEO_DESC = (f"Vídeo de {VIDEO_SEG} segundos gravado na {NOME}, em {LOCAL}, em novembro de 2026: as bolas de pré-secado de azevém "
+              f"embaladas em filme branco, lado a lado entre muros de tijolo. Cada bola pesa cerca de {KG} kg e custa R$ {PB}.")
+vid = f"""
+<section class="video-pag texto"><div class="wrap">
+<p class="migalha"><a href="/">Início</a> › <a href="/pre-secado-de-azevem/">Pré-secado de azevém</a> › Vídeo</p>
+<h1>{VIDEO_TIT}</h1>
+<div class="midia">
+<div><video controls muted playsinline preload="metadata" poster="/fotos/bolas-video-capa.webp" width="576" height="1024">
+<source src="/fotos/bolas-pre-secado.mp4" type="video/mp4">Seu navegador não mostra vídeo. Veja as <a href="/fotos/#pre-secado">fotos das bolas</a>.</video></div>
+<div><p>{escape(VIDEO_DESC)}</p>
+<p>O pré-secado é vendido por bola, uma ou várias, com retirada em {LOCAL} ou frete combinado.</p>
+<p>{wa(msg_pre, "video-pagina", "Perguntar pelo estoque")}</p>
+<p class="nota"><a href="/pre-secado-de-azevem/">Preço, peso e fontes do pré-secado de azevém</a> · <a href="/pre-secado-ou-feno/">Pré-secado ou feno: qual a diferença</a> · <a href="/fotos/#pre-secado">Fotos das bolas</a></p></div>
+</div></div></section>
+"""
+VIDEO_OBJ = {"@type": "VideoObject", "@id": f"{DOM}{VIDEO_URL}#video", "name": VIDEO_TIT, "description": VIDEO_DESC,
+             "thumbnailUrl": [f"{DOM}/fotos/bolas-video-capa.webp"], "uploadDate": f"{VIDEO_EM}T12:00:00-03:00",
+             "duration": f"PT{VIDEO_SEG}S", "contentUrl": f"{DOM}/fotos/bolas-pre-secado.mp4", "inLanguage": "pt-BR",
+             "publisher": {"@id": f"{DOM}/#estancia"}}
+pagina(VIDEO_URL, "Vídeo: bolas de pré-secado de azevém na estância",
+       f"Vídeo real das bolas de pré-secado de azevém em {LOCAL}: bolas de cerca de {KG} kg embaladas em filme, a R$ {PB} a bola.",
+       vid, [NEGOCIO, migalha("Vídeo do pré-secado", VIDEO_URL), VIDEO_OBJ], msg_pre, f"Pré-secado R$ {PB}/bola",
+       extra={"datePublished": VIDEO_EM, "dateModified": max(VIDEO_EM, F["atualizado_em"]), "mainEntity": {"@id": f"{DOM}{VIDEO_URL}#video"}})
 
 # ---------------------------------------------------------------- PÁGINAS POR MUNICÍPIO
 FOTOS_CID = ["silo-coberto-eucaliptos", "silagem-face-detalhe", "bolas-pre-secado", "silo-trincheira-lateral",
@@ -1868,7 +1895,9 @@ def montar_registro(r, ok, erros):
     ti, de = sub(r["title"], "title"), sub(r["description"], "description")
     pre = r["produto"] == "/pre-secado-de-azevem/"
     msg = sub(r["cta"]["mensagem"], "cta.mensagem")
-    selos = ((f'<div><b>R$ {PB}</b><span>a bola de cerca de {KG} kg</span></div>', f'<div><b>{EMAX} km</b><span>de estrada até onde entregamos</span></div>')
+    selos = ((f'<div><b>R$ {PB}</b><span>a bola de cerca de {KG} kg</span></div>',
+              f'<div><b>R$ {br(P["preco_bola"] / P["peso_bola_kg"], 2)}</b><span>o quilo, na bola de {KG} kg</span></div>',
+              f'<div><b>{EMAX} km</b><span>de estrada até onde entregamos</span></div>')
              if pre else (f'<div><b>R$ {PT}</b><span>a tonelada, sem frete</span></div>', f'<div><b>{T} t</b><span>em estoque em {MESANO}</span></div>',
                           f'<div><b>{EMAX} km</b><span>de estrada até onde entregamos</span></div>'))
     secoes = "".join(f'<h2>{h(s_["pergunta"], "pergunta")}</h2><p>{h(s_["resposta"], "resposta")}</p>' +
@@ -1881,7 +1910,7 @@ def montar_registro(r, ok, erros):
 <div class="heroi"><div class="wrap">
 <div class="txt">
 <p class="migalha"><a href="/">Início</a> › {escape(ti)}</p>
-<p class="pill"><i></i><span>{T} t disponíveis · atualizado em {DATA_HTML}</span></p>
+<p class="pill"><i></i><span>{"Pré-secado vendido por bola" if pre else f"{T} t disponíveis"} · atualizado em {DATA_HTML}</span></p>
 <h1>{h(r["h1"], "h1")}</h1>
 <p class="sub">{h(r["sub"], "sub")}</p>
 <div class="selos">
@@ -1968,7 +1997,7 @@ for f in (SRC / "fotos").iterdir():
     if not alvo.exists() or alvo.stat().st_size != f.stat().st_size:
         shutil.copyfile(f, alvo)
 
-urls = ["/", "/silagem-de-milho/", "/carga-de-silagem/", "/pre-secado-de-azevem/", "/silagem-a-venda-sc/", "/pre-secado-a-venda/", "/regiao/", "/fotos/"] + URLS_CID + ["/contato/", "/politica-de-venda/"] + GUIAS_URLS
+urls = ["/", "/silagem-de-milho/", "/carga-de-silagem/", "/pre-secado-de-azevem/", "/silagem-a-venda-sc/", "/pre-secado-a-venda/", "/regiao/", "/fotos/", VIDEO_URL] + URLS_CID + ["/contato/", "/politica-de-venda/"] + GUIAS_URLS
 assert not SEM_INDEXAR & set(urls), "página noindex no sitemap"
 
 

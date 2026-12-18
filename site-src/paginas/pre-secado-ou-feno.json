@@ -1,0 +1,75 @@
+{
+  "slug": "pre-secado-ou-feno",
+  "intencao": "I14",
+  "publicar": true,
+  "publicado_em": "2026-12-17",
+  "title": "Pré-secado ou feno: diferença, umidade e qual escolher",
+  "description": "Feno é seco até 10% a 15% de umidade; pré-secado vai úmido e embalado em filme. Veja vantagens, preço por quilo e o azevém a R$ {PB} em {LOCAL}.",
+  "h1": "Pré-secado ou feno: qual a diferença e qual escolher?",
+  "sub": "A diferença está na água e na embalagem. A {NOME} faz pré-secado de azevém em bolas de cerca de {KG} kg, vendidas a R$ {PB} a bola em {LOCAL}, uma ou várias.",
+  "foto": "bolas-pre-secado",
+  "resposta": "O feno é a forragem desidratada até 15% a 10% de umidade [ufms]. O pré-secado é enfardado ainda úmido, com 45% a 60% de umidade, e revestido com filme plástico para fermentar sem ar [plantio]. Como seca menos no campo, sofre menos com o tempo frio e úmido [ufms]. A {NOME} vende pré-secado de azevém a R$ {PB} a bola, em {LOCAL}.",
+  "secoes": [
+    {
+      "pergunta": "Qual a umidade do feno e a do pré-secado?",
+      "resposta": "O feno sai de cerca de 85% de umidade, na planta cortada, para 15% a 10%, e por isso fica estável em contato com o ar [ufms]. O pré-secado é uma silagem de baixa umidade, entre 45% e 60% de umidade [plantio]; a extensão rural da University of Kentucky recomenda de 40% a 60% para uma boa fermentação [uky]. Abaixo de 60% de umidade, as bactérias clostrídicas, que estragam a bola, ficam inibidas [uky].",
+      "fontes": ["ufms", "plantio", "uky"]
+    },
+    {
+      "pergunta": "Por que o pré-secado é mais fácil de fazer que o feno no inverno do Sul?",
+      "resposta": "Porque o feno precisa secar muito mais. Ar úmido com temperatura baixa impede que a planta cortada perca água, o que atrapalha o feno, que pede de 75% a 80% de matéria seca; o pré-secado pede de 35% a 45% [ufms]. Para o pré-secado, a Revista Plantio Direto indica cortar depois que o orvalho evapora e deixar secar de 2 a 6 horas, conforme o clima [plantio]. É o caso do azevém, forrageira de inverno, que a {NOME} enfarda em {LOCAL}.",
+      "fontes": ["ufms", "plantio"]
+    },
+    {
+      "pergunta": "Quais as vantagens e desvantagens do pré-secado em relação ao feno?",
+      "resposta": "A favor do pré-secado: seca menos tempo no campo, usa as mesmas máquinas do feno, não precisa de silo e vai em fardos unitários, fáceis de guardar e transportar [ufms]; entre as silagens, a de baixa umidade é a melhor em conservação do alimento [plantio]. Contra: depende do filme plástico, que precisa ficar inteiro para não entrar umidade nem ar, e há risco de chuva durante a colheita e custo maior de colheita [plantio]. A favor do feno: estável na presença de oxigênio, com menos perda na hora de servir [ufms]. Como conferir o filme de uma bola: veja <a href=\"/pre-secado-a-venda/\">como avaliar o pré-secado à venda</a>.",
+      "fontes": ["ufms", "plantio"]
+    },
+    {
+      "pergunta": "Pré-secado ou feno: qual usar para vacas de leite e para bezerros?",
+      "resposta": "Os dois servem como volumoso. A revisão da UFMS diz que feno e pré-secado têm sido eficazes para suprir forragem nos períodos de escassez e que a escolha depende da exigência do animal, do pasto da propriedade e do custo de produção ou de compra [ufms]. A mesma revisão cita estudos em que o feno dado aos bezerros antes da desmama estimula o consumo de alimento sólido e o desenvolvimento do rúmen [ufms]. Para vacas de leite no inverno, a {NOME} vende o pré-secado de azevém por bola, a R$ {PB}.",
+      "fontes": ["ufms"]
+    },
+    {
+      "pergunta": "Como comparar o preço de uma bola de pré-secado com o do feno?",
+      "resposta": "Pelo quilo de matéria seca, porque a bola de pré-secado carrega muita água. Uma bola de 400 kg com 50% de umidade tem cerca de 200 kg de matéria seca; com 40% a 60% de umidade [uky], de 160 a 240 kg. O feno, com 10% a 15% de umidade [ufms], tem de 85% a 90% de matéria seca: divida o preço do quilo do feno por 0,85 a 0,9 para comparar. Na {NOME}, a bola tem cerca de {KG} kg e custa R$ {PB}; o <a href=\"/pre-secado-a-venda/\">comparador de bolas</a> faz a conta por quilo.",
+      "fontes": ["uky", "ufms"]
+    },
+    {
+      "pergunta": "O que é feno pré-secado ou silagem pré-secada?",
+      "resposta": "São nomes que o mercado usa para o mesmo produto: o pré-secado, que é uma silagem pré-secada, enfardada em bolas e revestida com filme plástico, diferente do feno, que é guardado seco e sem filme [plantio]. Bolas desse tipo têm de 1,2 a 1,8 m de diâmetro e de 230 a 900 kg [plantio]. As bolas da {NOME} são de azevém e pesam cerca de {KG} kg; veja o <a href=\"/pre-secado-de-azevem/\">pré-secado de azevém</a>.",
+      "fontes": ["plantio"]
+    }
+  ],
+  "fontes": {
+    "ufms": {
+      "nome": "UFMS/Famez, Candido e outros: Produção, características qualitativas e utilização de feno e pré-secados para ruminantes (XII Mostra Científica Famez)",
+      "url": "https://famez.ufms.br/files/2019/12/PRODU%C3%87%C3%83O-CARACTERISTICAS-QUALITATIVAS-E-UTILIZA%C3%87%C3%83O-DE-FENO-E-PR%C3%89-SECADOS-PARA-RUMINANTES.pdf",
+      "ano": 2019,
+      "trecho": "O feno provém de um processo de desidratação, no qual reduz a umidade da forrageira de 85% para 15% a 10%. Esse processo tem por objetivo preservar o seu valor nutritivo, possibilitando maior tempo de armazenamento, tornando estável na presença de oxigênio e com isso reduzindo as perdas durante o fornecimento ao animal. [...] fatores climáticos como umidade relativa do ar associada a baixas temperaturas, impedem que a perda de água da planta seja eficiente após o corte, o que gera problemas na confecção do feno, pela necessidade de teores de elevados matéria seca entre 75% a 80%. Em contrapartida, o pré-secado requer valores inferiores no teor de matéria seca variando de 35% a 45% [...] A produção de pré-secado tem por vantagens a possibilidade de serem produzidos com os mesmos equipamentos utilizados na produção de feno, facilidade de armazenamento e transporte por serem fardos unitários e de menor volume, não é necessário ter uma estrutura como para a produção de silagem [...] o fornecimento de feno estimula a ingestão de alimentos sólidos no período pré-desmame além de auxiliar no desenvolvimento do rumém. [...] O uso de feno e pré-secado como volumoso principal ou parcial na dieta de ruminates, tem se mostrado eficaz para suprir a demanda de forragem em períodos de escassez. [...] é necessário levar em conta a exigência nutricional do animal, a oferta de pasto da propriedade, e o custo de produção e ou aquisição."
+    },
+    "plantio": {
+      "nome": "Revista Plantio Direto, edição 171, Fontaneli e outros: silagem de cereais de inverno, na base Alice da Embrapa",
+      "url": "https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1113841/1/ID447312019v29n171p36PlantioDireto.pdf",
+      "ano": 2019,
+      "trecho": "As silagens podem ser classificadas como de corte direto (>70% umidade), silagem emurchecidas (entre 60 e 70% umidade) e de baixa umidade (entre 45 e 60% de umidade) [...] A silagem de baixa umidade ou pré-secado é a melhor em termos de conservação de alimento, pois com a menor umidade há uma maior concentração de açúcares que serão transformados em ácidos pelos microrganismos da silagem, porém existe o risco de chuvas esporádicas durante a colheita e o aumento do custo de colheita. [...] Pode-se proceder ao corte após a evaporação do orvalho e deixar secar de 2 a 6 horas, até atingir cerca de 45 a 65% de umidade. O tempo de secagem vai depender das condições climáticas. [...] procede-se o enfardamento em bolas de 1,2 a 1,8 m de diâmetro e 1,2 a 1,7 m de comprimento, com massa de 230 a 900 kg. Diferente do feno, a silagem pré-secada necessita o revestimento com filmes plásticos para evitar a penetração de umidade, como para minimizar ou até eliminar trocas gasosas."
+    },
+    "uky": {
+      "nome": "University of Kentucky Cooperative Extension, AGR-283: fermentação do pré-secado (baleage)",
+      "url": "https://publications.mgcafe.uky.edu/sites/publications.ca.uky.edu/files/AGR283.pdf",
+      "ano": 2025,
+      "trecho": "The MC of baleage should fall between 40% and 60% to be conducive to good fermentation and to inhibit the growth of clostridial bacterial. [...] Most importantly, clostridial bacteria are inhibited by MC below 60%."
+    }
+  },
+  "links": [
+    "/pre-secado-a-venda/",
+    "/pre-secado-de-azevem/",
+    "/fotos/"
+  ],
+  "produto": "/pre-secado-de-azevem/",
+  "cta": {
+    "titulo": "Pré-secado de azevém a R$ {PB} a bola, em {LOCAL}",
+    "texto": "Diga a sua cidade e quantas bolas quer. A venda é por unidade, com retirada na estância ou frete combinado.",
+    "mensagem": "Olá! Li no site sobre pré-secado ou feno e quero bolas de pré-secado de azevém a R$ {PB}. Sou de ___ e quero ___ bolas."
+  }
+}

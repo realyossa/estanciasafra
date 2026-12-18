@@ -1,0 +1,70 @@
+{
+  "slug": "comprar-ou-plantar-silagem",
+  "intencao": "I7",
+  "publicar": true,
+  "publicado_em": "2026-12-17",
+  "title": "Comprar ou plantar silagem de milho: custo por tonelada",
+  "description": "Plantar silagem de milho custou R$ 247,08/t na safra 25/26 (Campo Futuro). Compare com comprar pronta a R$ {PT}/t em {LOCAL} e veja quando compensa.",
+  "h1": "Comprar ou plantar silagem de milho: quanto custa cada caminho?",
+  "sub": "Plantar sai mais barato por tonelada para quem tem área, máquinas e tempo; comprar pronta resolve quando a silagem falta. A {NOME} vende {T} t a R$ {PT} a tonelada, em {LOCAL}.",
+  "foto": "silagem-face-detalhe",
+  "resposta": "Plantar a própria silagem de milho custou em média R$ 247,08 a tonelada na safra 25/26, segundo o Projeto Campo Futuro (CNA/Senar e Cepea) [cf]. Comprar pronta custa mais, mas dispensa lavoura, máquinas e meses de espera. Na {NOME}, em {LOCAL}, a tonelada sai a R$ {PT} em carga fechada de {CARGA}, com {T} t prontas no silo.",
+  "secoes": [
+    {
+      "pergunta": "Quanto custa produzir uma tonelada de silagem de milho?",
+      "resposta": "No levantamento do Projeto Campo Futuro com 18 propriedades típicas, a silagem de milho custou R$ 9.123,61 por hectare e R$ 247,08 por tonelada na safra 25/26, e R$ 277,49 por tonelada na safrinha [cf]. A produtividade pesa mais que o gasto por hectare: quem colheu mais de 40 t por hectare na safra pagou R$ 226,86 por tonelada; quem colheu até 30 t, R$ 288,22 [cf]. Numa propriedade de Marmeleiro (PR), com 50 t por hectare e nenhuma etapa terceirizada, a tonelada saiu a R$ 149,38 [cf].",
+      "fontes": ["cf"]
+    },
+    {
+      "pergunta": "Quantas toneladas de silagem rende um hectare de milho?",
+      "resposta": "Segundo a Embrapa, uma lavoura bem conduzida rende entre 40 e 50 t de massa verde por hectare, com 35% de matéria seca, e pode passar de 60 t por hectare [f2]. Quem compra pronta pode fazer a conta ao contrário: o que um hectare renderia, de 40 a 50 t, chega em poucas cargas fechadas de {CARGA}, a R$ {PT} a tonelada na {NOME}.",
+      "fontes": ["f2"]
+    },
+    {
+      "pergunta": "Quais custos pesam mais quando você planta a silagem?",
+      "resposta": "No Projeto Campo Futuro, as operações com máquinas foram, em média, 38% do custo da silagem, e os fertilizantes, cerca de 30% [cf]. Por etapa, o plantio concentrou 31% dos custos da safra 25/26, a adubação de cobertura 22% e a colheita 25%, etapa em que se contrata cada vez mais prestador de serviço [cf]. Terceirizar pesa: em Passos (MG), com colheita, transporte e compactação terceirizados e 45 t por hectare, a tonelada custou R$ 244,97, 64% acima de Marmeleiro (PR) [cf].",
+      "fontes": ["cf"]
+    },
+    {
+      "pergunta": "Comprar silagem pronta é mais caro do que plantar?",
+      "resposta": "Por tonelada, sim. O Projeto Campo Futuro diz que, em diversas regiões do país, a silagem comprada de terceiros custa quase três vezes o custo da produção própria; em Milhã (CE), a compra saiu a R$ 650 a tonelada [cf]. Na {NOME}, a tonelada custa R$ {PT} na estância, sem frete, em carga fechada de {CARGA}. Na conta, entre também o uso da área: a Revista Plantio Direto lembra que conservar forragem de inverno permite destinar mais área no verão para grãos em vez de silagem de milho [plantio].",
+      "fontes": ["cf", "plantio"]
+    },
+    {
+      "pergunta": "Quando compensa comprar silagem pronta em vez de plantar?",
+      "resposta": "Compensa quando a silagem acabou antes do pasto voltar, quando a lavoura quebrou, quando falta área ou máquina para plantar e ensilar, ou quando a área de verão rende mais com grão [plantio]. Quem planta pouco paga mais: na safrinha do Campo Futuro, a tonelada saltou de R$ 181,02, acima de 30 t por hectare, para R$ 416,32, até 20 t [cf]. Na {NOME}, a silagem já está pronta no silo: {T} t, carga fechada de {CARGA}, entrega {ALC} com frete orçado ou retirada em {LOCAL}. Veja a <a href=\"/carga-de-silagem/\">carga fechada de silagem</a> e o <a href=\"/silo-trincheira/\">silo trincheira para receber a carga</a>.",
+      "fontes": ["plantio", "cf"]
+    }
+  ],
+  "fontes": {
+    "cf": {
+      "nome": "MilkPoint, com dados do Projeto Campo Futuro (CNA/Senar; elaboração Cepea, Esalq/USP), publicado em 30/09/2026",
+      "url": "https://www.milkpoint.com.br/noticias-e-mercado/giro-noticias/eficiencia-na-producao-de-silagem-a-chave-para-melhores-margens-na-atividade-leiteira-242290/",
+      "ano": 2026,
+      "trecho": "A partir dos dados coletados em painéis do Projeto Campo Futuro , com 18 propriedades típicas analisadas, estimou-se que o custo médio de produção de silagem de milho na safra 25/26 teria sido de R$ 9.123,61/ha na primeira safra, e de R$ 6.965,52/ha na segunda. [...] o custo médio por tonelada de silagem foi menor na safra (R$ 247,08/t) do que na safrinha (R$ 277,49/t) [...] As propriedades que produziram mais de 40 toneladas na safra 25/26, por exemplo, tiveram um custo de R$ 226,86/t, 21,3% menor do que aquelas que produziram até 30 toneladas, cujo custo foi de R$ 288,22/t. Analisando os dados da safrinha, o custo salta de R$181,02/t (mais de 30 toneladas/ha) para R$ 416,32/t (até 20 toneladas) [...] a propriedade de Marmeleiro/PR não terceiriza nenhuma etapa de sua produção e teve custo de produção de R$ 7.469,17/ha, o que a uma produtividade de 50 t/ha, chegou a R$ 149,38 por tonelada. Já a propriedade de Passos/MG, cuja produtividade alcançou 45 t/ha, terceiriza todo o processo de colheita , transporte e compactação de sua produção de silagem a um custo por hectare de R$ 11.023,58 e um custo por tonelada de R$ 244,97, 64% mais elevado do que Marmeleiro. [...] as operações mecanizadas representaram, em média, 38% do custo total da silagem, seguidas pelos gastos com fertilizantes , responsáveis por, aproximadamente, 30%. Durante o plantio e a adubação de cobertura, concentram-se, respectivamente, 31% e 22% dos custos da safra 25/26. Já a colheita responde por 25% dos gastos, etapa em que a contratação de prestadores de serviço é cada vez mais frequente [...] em diversas regiões do país, os preços para a compra de silagem de terceiros são quase três vezes maiores que o custo da produção própria. Em Milhã/CE, o custo de aquisição foi de R$ 650,00/t."
+    },
+    "f2": {
+      "nome": "Embrapa, Produção e uso de silagem (Cardoso, Oliveira e Ferreira), em Milho: o produtor pergunta, a Embrapa responde",
+      "url": "https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/950727/1/Producao-e-uso-de-silagem.pdf",
+      "ano": 2011,
+      "trecho": "uma cultura que produz muita massa verde, podendo chegar a mais de 60 t/ha [...] produtividade de lavoura entre 40 t/ha e 50 t/ha de massa verde com 35% de matéria seca"
+    },
+    "plantio": {
+      "nome": "Revista Plantio Direto, edição 171, Fontaneli e outros: silagem de cereais de inverno, na base Alice da Embrapa",
+      "url": "https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1113841/1/ID447312019v29n171p36PlantioDireto.pdf",
+      "ano": 2019,
+      "trecho": "A produção de cereais de inverno nas áreas ociosas durante o inverno para produção de forragem e a conservação do alimento excedente em forma de feno e silagem é uma estratégia a ser considerada para intensificar a produção pecuária no sul do Brasil. Pois reduz os riscos de falta de alimento para os animais durante o ano e permite destinar mais área no verão para produção de grãos em detrimento de silagem de milho"
+    }
+  },
+  "links": [
+    "/silagem-de-milho/",
+    "/carga-de-silagem/",
+    "/silagem-a-venda-sc/"
+  ],
+  "produto": "/silagem-de-milho/",
+  "cta": {
+    "titulo": "{T} toneladas prontas em {LOCAL}, R$ {PT} a tonelada",
+    "texto": "Diga a sua cidade e quantas toneladas faltam para fechar o ano. Confirmamos o estoque na hora.",
+    "mensagem": "Olá! Li no site sobre comprar ou plantar silagem e quero comprar silagem de milho pronta a R$ {PT} a tonelada. Sou de ___ e preciso de cerca de ___ toneladas."
+  }
+}
