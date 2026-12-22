@@ -382,6 +382,7 @@ def pagina(caminho, title, desc, corpo, grafo, barra_msg, barra_txt, og="og.jpg"
 <li><a href="/politica-de-venda/">Entrega, retirada e devolução</a></li>
 <li><a href="{F['perfil_google']}" rel="noopener">Ver a estância no Google</a></li>
 <li><a href="/privacidade/">Política de privacidade</a></li></ul>{GUIAS_RODAPE}</div>
+<p style="grid-column:1/-1;margin:0">Site, SEO e GEO por <a href="https://yossaumar.com/pt/" rel="nofollow noopener">Yossa Umar</a></p>
 </div></footer>
 <div class="barra"><span>{barra_txt}</span>{wa(barra_msg, "barra-celular", "Chamar no WhatsApp", "bt claro pq")}</div>
 <script src="/assets/site.js?v={VER}" defer></script>
